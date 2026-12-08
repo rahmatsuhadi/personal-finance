@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { TrendingUp, TrendingDown, ArrowLeftRight, Trash2 } from "lucide-react";
+import { TrendingUp, TrendingDown, ArrowLeftRight, Trash2, AlertTriangle } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 
 import { 
@@ -15,7 +15,8 @@ import {
   ItemDetails 
 } from "@/components/organisms";
 
-import { cn, formatIDR, formatRupiah } from "@/lib/utils";
+import { cn, formatIDR, formatRupiah, parseCurrency } from "@/lib/utils";
+import type { Transaction } from "@/db/db";
 import { useEditTransactionForm, type TxType } from "@/hooks/useEditTransactionForm";
 
 // ─── Tab Config ───────────────────────────────────────────────────────────────
@@ -86,6 +87,39 @@ export function EditTransactionScreen() {
         <p className="font-bold">Loading...</p>
       </div>
     );
+  }
+
+  function getOldEffectOnWallet(tx: Transaction, wid: string): number {
+    if (tx.type === "income" && tx.walletId === wid) return tx.amount;
+    if (tx.type === "expense" && tx.walletId === wid) return -tx.amount;
+    if (tx.type === "transfer") {
+      let eff = 0;
+      if (tx.fromWalletId === wid) eff -= tx.amount + (tx.transferFee ?? 0);
+      if (tx.toWalletId === wid) eff += tx.amount;
+      return eff;
+    }
+    return 0;
+  }
+
+  const amountNum = parseCurrency(form.amount);
+  const feeNum = parseCurrency(form.transferFee);
+  let overdraftWarning: { walletName: string; projected: number } | null = null;
+  if (amountNum > 0) {
+    if (form.activeType === "expense" && form.walletId) {
+      const w = form.wallets.find((x) => String(x.id) === form.walletId);
+      if (w) {
+        const base = (w.balance ?? 0) - getOldEffectOnWallet(form.transaction, w.id);
+        const projected = base - amountNum;
+        if (projected < 0) overdraftWarning = { walletName: w.name, projected };
+      }
+    } else if (form.activeType === "transfer" && form.fromWalletId) {
+      const fw = form.wallets.find((x) => String(x.id) === form.fromWalletId);
+      if (fw) {
+        const base = (fw.balance ?? 0) - getOldEffectOnWallet(form.transaction, fw.id);
+        const projected = base - amountNum - feeNum;
+        if (projected < 0) overdraftWarning = { walletName: fw.name, projected };
+      }
+    }
   }
 
   return (
@@ -268,6 +302,19 @@ export function EditTransactionScreen() {
             className="w-full border-2 border-brutal-black bg-brutal-white px-4 py-3 text-sm font-medium shadow-brutal-md outline-none resize-none"
           />
         </div>
+
+        {overdraftWarning && (
+          <div className="flex items-start gap-2.5 border-2 border-brutal-black bg-brutal-yellow p-3 shadow-brutal-sm">
+            <AlertTriangle size={16} strokeWidth={2.5} className="shrink-0 mt-0.5 text-brutal-black" />
+            <p className="text-xs font-bold leading-snug text-brutal-black">
+              Peringatan Saldo Minus: Saldo &ldquo;{overdraftWarning.walletName}&rdquo; akan menjadi{" "}
+              <span className="font-black text-brutal-rose">
+                {formatIDR(overdraftWarning.projected)}
+              </span>
+              . Pastikan nominal dan dompet sudah benar.
+            </p>
+          </div>
+        )}
 
         <BrutalButton
           variant={form.activeType === "expense" ? "danger" : "primary"}

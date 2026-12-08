@@ -1,11 +1,20 @@
-import { Tags, Target, Download, Upload } from "lucide-react";
+import { Tags, Target, Download, Upload, CalendarClock } from "lucide-react";
 
 export interface SettingsSectionProps {
   onCategoriesClick: () => void;
   onBudgetsClick: () => void;
+  billingStartDay?: number;
+  activeCycleLabel?: string;
+  onBillingStartDayChange?: (day: number) => void;
 }
 
-export function DataManagementSection({ onCategoriesClick, onBudgetsClick }: SettingsSectionProps) {
+export function DataManagementSection({
+  onCategoriesClick,
+  onBudgetsClick,
+  billingStartDay = 1,
+  activeCycleLabel,
+  onBillingStartDayChange,
+}: SettingsSectionProps) {
   return (
     <div className="p-4 space-y-3">
       <p className="text-xs font-bold uppercase tracking-wider opacity-60 mb-3">
@@ -40,6 +49,35 @@ export function DataManagementSection({ onCategoriesClick, onBudgetsClick }: Set
           </div>
         </div>
       </button>
+
+      {onBillingStartDayChange && (
+        <div className="w-full border-2 border-brutal-black bg-brutal-white p-4 flex items-center justify-between gap-3 shadow-brutal-sm">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-10 w-10 shrink-0 bg-brutal-yellow border-2 border-brutal-black flex items-center justify-center">
+              <CalendarClock size={18} strokeWidth={2.5} />
+            </div>
+            <div className="text-left min-w-0">
+              <p className="text-sm font-bold uppercase">Siklus Bulanan</p>
+              <p className="text-xs text-brutal-black/60 truncate">
+                {activeCycleLabel ?? `Mulai tanggal ${billingStartDay}`}
+              </p>
+            </div>
+          </div>
+
+          <select
+            aria-label="Pilih tanggal mulai siklus"
+            value={billingStartDay}
+            onChange={(e) => onBillingStartDayChange(Number(e.target.value))}
+            className="border-2 border-brutal-black bg-brutal-lime px-2.5 py-1.5 text-xs font-black uppercase shadow-brutal-sm outline-none cursor-pointer shrink-0"
+          >
+            {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+              <option key={d} value={d}>
+                Tgl {d}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
     </div>
   );
 }

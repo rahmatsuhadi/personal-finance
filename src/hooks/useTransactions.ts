@@ -1,12 +1,27 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { liveQuery } from "dexie";
 import { db, type Transaction } from "@/db/db";
 import { transactionRepository } from "@/repositories/transactionRepository";
-import { format, subDays, startOfWeek, startOfMonth, startOfYear } from "date-fns";
+import { getCycleRangeForDate } from "@/lib/dateCycle";
+import {
+  format,
+  subDays,
+  startOfWeek,
+  endOfWeek,
+  startOfYear,
+  endOfYear,
+} from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 
-export type FilterType = "all" | "income" | "expense";
-export type FilterPeriod = "day" | "week" | "month" | "year";
+export type FilterType = "all" | "income" | "expense" | "transfer";
+export type FilterPeriod = "day" | "week" | "month" | "year" | "all";
+
+export interface TransactionFilterOptions {
+  searchQuery?: string;
+  categoryId?: string;
+  walletId?: string;
+  billingStartDay?: number;
+}
 
 // ─── Date label helper ────────────────────────────────────────────────────────
 
@@ -36,49 +51,112 @@ export function groupTransactionsByDate(
 
 export function useTransactions(
   filterType: FilterType = "all",
-  filterPeriod: FilterPeriod = "month"
+  filterPeriod: FilterPeriod = "month",
+  options: TransactionFilterOptions = {}
 ) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const {
+    searchQuery = "",
+    categoryId = "",
+    walletId = "",
+    billingStartDay = 1,
+  } = options;
 
   useEffect(() => {
     const sub = liveQuery(async () => {
       const today = new Date();
-      const toDate = format(today, "yyyy-MM-dd");
-      let fromDate: string;
+      let results: Transaction[];
 
-      switch (filterPeriod) {
-        case "day":
-          fromDate = toDate;
-          break;
-        case "week":
-          fromDate = format(startOfWeek(today, { weekStartsOn: 1 }), "yyyy-MM-dd");
-          break;
-        case "month":
-          fromDate = format(startOfMonth(today), "yyyy-MM-dd");
-          break;
-        case "year":
-          fromDate = format(startOfYear(today), "yyyy-MM-dd");
-          break;
+      if (filterPeriod === "all") {
+        results = await db.transactions.toArray();
+      } else {
+        let fromDate: string;
+        let toDate: string;
+
+        switch (filterPeriod) {
+          case "day":
+            fromDate = format(today, "yyyy-MM-dd");
+            toDate = fromDate;
+            break;
+          case "week":
+            fromDate = format(startOfWeek(today, { weekStartsOn: 1 }), "yyyy-MM-dd");
+            toDate = format(endOfWeek(today, { weekStartsOn: 1 }), "yyyy-MM-dd");
+            break;
+          case "year":
+            fromDate = format(startOfYear(today), "yyyy-MM-dd");
+            toDate = format(endOfYear(today), "yyyy-MM-dd");
+            break;
+          case "month":
+          default: {
+            const cycle = getCycleRangeForDate(today, billingStartDay);
+            fromDate = cycle.startStr;
+            toDate = cycle.endStr;
+            break;
+          }
+        }
+
+        results = await db.transactions
+          .where("date")
+          .between(fromDate, toDate, true, true)
+          .toArray();
       }
 
-      const results = await db.transactions
-        .where("date")
-        .between(fromDate, toDate, true, true)
-        .reverse()
-        .toArray();
+      const trimmedQuery = searchQuery.trim().toLowerCase();
+      let catNameById: Map<string, string> | null = null;
+      if (trimmedQuery) {
+        const cats = await db.categories.toArray();
+        catNameById = new Map(cats.map((c) => [c.id, c.name.toLowerCase()]));
+      }
 
-      return filterType === "all"
-        ? results
-        : results.filter((t) => t.type === filterType);
+      const filtered = results.filter((t) => {
+        if (filterType !== "all" && t.type !== filterType) return false;
+        if (
+          walletId &&
+          t.walletId !== walletId &&
+          t.fromWalletId !== walletId &&
+          t.toWalletId !== walletId
+        ) {
+          return false;
+        }
+        if (categoryId && t.categoryId !== categoryId) return false;
+        if (trimmedQuery) {
+          const catName =
+            t.type === "transfer"
+              ? "transfer"
+              : (t.categoryId ? catNameById?.get(t.categoryId) : "") ?? "";
+          const itemsText = (t.items ?? []).map((i) => i.name.toLowerCase()).join(" ");
+          const haystack = `${t.description.toLowerCase()} ${(t.notes ?? "").toLowerCase()} ${catName} ${itemsText}`;
+          if (!haystack.includes(trimmedQuery)) return false;
+        }
+        return true;
+      });
+
+      return filtered.sort(
+        (a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt
+      );
     }).subscribe({
       next: (data) => setTransactions(data),
       error: (e) => console.error("[useTransactions]", e),
     });
 
     return () => sub.unsubscribe();
-  }, [filterType, filterPeriod]);
+  }, [filterType, filterPeriod, searchQuery, categoryId, walletId, billingStartDay]);
 
-  const grouped = groupTransactionsByDate(transactions);
+  const grouped = useMemo(() => groupTransactionsByDate(transactions), [transactions]);
+
+  const filteredSummary = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    for (const tx of transactions) {
+      if (tx.type === "income") income += tx.amount;
+      else if (tx.type === "expense") expense += tx.amount;
+    }
+    return {
+      count: transactions.length,
+      income,
+      expense,
+    };
+  }, [transactions]);
 
   const addTransaction = useCallback(async (tx: Omit<Transaction, "id" | "updatedAt">) => {
     return transactionRepository.add(tx);
@@ -98,6 +176,7 @@ export function useTransactions(
   return {
     transactions,
     grouped,
+    filteredSummary,
     addTransaction,
     updateTransaction,
     removeTransaction,

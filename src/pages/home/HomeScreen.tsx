@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  SlidersHorizontal, 
-  TrendingUp, 
-  TrendingDown, 
-  Sparkles
+import {
+  SlidersHorizontal,
+  TrendingUp,
+  TrendingDown,
+  Sparkles,
 } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
@@ -12,19 +12,20 @@ import { useWallets } from "@/hooks/useWallets";
 import { useTransactions, type FilterType, type FilterPeriod } from "@/hooks/useTransactions";
 import { useBudgetProgress } from "@/hooks/useBudgetProgress";
 import { useCategories } from "@/hooks/useCategories";
+import { useBillingCycle } from "@/hooks/useBillingCycle";
 
 import { formatIDR } from "@/lib/utils";
 import { type Transaction } from "@/db/db";
 
-import { 
-  MetricCard, 
-  BudgetAlertBanner, 
-  TotalBalanceCard
+import {
+  MetricCard,
+  BudgetAlertBanner,
+  TotalBalanceCard,
 } from "@/components/molecules";
-import { 
-  FilterDrawer, 
-  WalletHorizontalList, 
-  TransactionHistorySection 
+import {
+  FilterDrawer,
+  WalletHorizontalList,
+  TransactionHistorySection,
 } from "@/components/organisms";
 import { MainPageTemplate } from "@/components/templates";
 
@@ -33,21 +34,45 @@ import { MainPageTemplate } from "@/components/templates";
 export function HomeScreen() {
   const { user } = useAuth();
   const { wallets, totalBalance, incomeTotal, expenseTotal } = useWallets();
+  const { categories, categoryMap } = useCategories();
+  const { billingStartDay } = useBillingCycle();
   const navigate = useNavigate();
-  
+
   const [filterType, setFilterType] = useState<FilterType>("all");
   const [filterPeriod, setFilterPeriod] = useState<FilterPeriod>("month");
+  const [filterWalletId, setFilterWalletId] = useState("");
+  const [filterCategoryId, setFilterCategoryId] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const { grouped } = useTransactions(filterType, filterPeriod);
+  const { grouped, filteredSummary } = useTransactions(filterType, filterPeriod, {
+    searchQuery,
+    walletId: filterWalletId,
+    categoryId: filterCategoryId,
+    billingStartDay,
+  });
   const { progresses } = useBudgetProgress();
-  const { categoryMap } = useCategories();
-  
-  const alertProgresses = progresses.filter((p) => p.status === "warning" || p.status === "critical");
+
+  const alertProgresses = progresses.filter(
+    (p) => p.status === "warning" || p.status === "critical"
+  );
   const firstName = user?.name?.split(" ")[0] ?? "Kamu";
+  const hasExtraFilter =
+    filterType !== "all" ||
+    filterPeriod !== "month" ||
+    Boolean(filterWalletId) ||
+    Boolean(filterCategoryId);
 
   function handleTransactionClick(tx: Transaction) {
     navigate(`/transaction/${tx.id}`);
+  }
+
+  function handleClearFilters() {
+    setFilterType("all");
+    setFilterPeriod("month");
+    setFilterWalletId("");
+    setFilterCategoryId("");
+    setSearchQuery("");
   }
 
   return (
@@ -70,10 +95,13 @@ export function HomeScreen() {
           <button
             id="home-filter-btn"
             onClick={() => setDrawerOpen(true)}
-            className="flex h-10 w-10 items-center justify-center border-2 border-brutal-lime bg-transparent brutal-press"
+            className="relative flex h-10 w-10 items-center justify-center border-2 border-brutal-lime bg-transparent brutal-press"
             aria-label="Buka filter transaksi"
           >
             <SlidersHorizontal size={18} strokeWidth={2.5} className="text-brutal-lime" />
+            {hasExtraFilter && (
+              <span className="absolute -top-1 -right-1 h-2.5 w-2.5 border border-brutal-black bg-brutal-rose" />
+            )}
           </button>
         </div>
       }
@@ -119,6 +147,11 @@ export function HomeScreen() {
         filterPeriod={filterPeriod}
         filterType={filterType}
         categoryMap={categoryMap}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        filteredSummary={filteredSummary}
+        hasExtraFilter={hasExtraFilter}
+        onClearFilters={handleClearFilters}
         onTransactionClick={handleTransactionClick}
       />
 
@@ -128,9 +161,15 @@ export function HomeScreen() {
         onClose={() => setDrawerOpen(false)}
         currentType={filterType}
         currentPeriod={filterPeriod}
-        onApply={(type, period) => {
+        currentWalletId={filterWalletId}
+        currentCategoryId={filterCategoryId}
+        wallets={wallets}
+        categories={categories}
+        onApply={({ type, period, walletId, categoryId }) => {
           setFilterType(type);
           setFilterPeriod(period);
+          setFilterWalletId(walletId);
+          setFilterCategoryId(categoryId);
           setDrawerOpen(false);
         }}
       />

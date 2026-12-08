@@ -1,4 +1,4 @@
-import { Maximize, TrendingUp, TrendingDown, ArrowLeftRight } from "lucide-react";
+import { Maximize, TrendingUp, TrendingDown, ArrowLeftRight, AlertTriangle } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
@@ -12,7 +12,7 @@ import { ScannerOverlay } from "@/components/molecules";
 import { FormPageTemplate } from "@/components/templates";
 import { getAiConfig } from "@/lib/aiConfig";
 
-import { cn, formatIDR, formatRupiah } from "@/lib/utils";
+import { cn, formatIDR, formatRupiah, parseCurrency } from "@/lib/utils";
 import { useAddTransactionForm, type TxType } from "@/hooks/useAddTransactionForm";
 
 // ─── Tab Config ───────────────────────────────────────────────────────────────
@@ -67,6 +67,25 @@ export function AddTransactionScreen() {
   const isScannerAvailable = aiConfig.enabled && Boolean(aiConfig.apiKey.trim());
   
   const activeTab = TAB_CONFIG.find((t) => t.type === form.activeType) || TAB_CONFIG[1];
+
+  const amountNum = parseCurrency(form.amount);
+  const feeNum = parseCurrency(form.transferFee);
+  let overdraftWarning: { walletName: string; projected: number } | null = null;
+  if (amountNum > 0) {
+    if (form.activeType === "expense" && form.walletId) {
+      const w = form.wallets.find((x) => String(x.id) === form.walletId);
+      if (w) {
+        const projected = (w.balance ?? 0) - amountNum;
+        if (projected < 0) overdraftWarning = { walletName: w.name, projected };
+      }
+    } else if (form.activeType === "transfer" && form.fromWalletId) {
+      const fw = form.wallets.find((x) => String(x.id) === form.fromWalletId);
+      if (fw) {
+        const projected = (fw.balance ?? 0) - amountNum - feeNum;
+        if (projected < 0) overdraftWarning = { walletName: fw.name, projected };
+      }
+    }
+  }
 
   function buildWalletOptions(excludeId?: string) {
     return form.wallets
@@ -262,6 +281,19 @@ export function AddTransactionScreen() {
             className="w-full border-2 border-brutal-black bg-brutal-white px-4 py-3 text-sm font-medium placeholder:text-brutal-black/40 shadow-brutal-md outline-none resize-none focus:shadow-brutal-sm transition-all duration-75"
           />
         </div>
+
+        {overdraftWarning && (
+          <div className="flex items-start gap-2.5 border-2 border-brutal-black bg-brutal-yellow p-3 shadow-brutal-sm">
+            <AlertTriangle size={16} strokeWidth={2.5} className="shrink-0 mt-0.5 text-brutal-black" />
+            <p className="text-xs font-bold leading-snug text-brutal-black">
+              Peringatan Saldo Minus: Saldo &ldquo;{overdraftWarning.walletName}&rdquo; akan menjadi{" "}
+              <span className="font-black text-brutal-rose">
+                {formatIDR(overdraftWarning.projected)}
+              </span>
+              . Pastikan nominal dan dompet sudah benar.
+            </p>
+          </div>
+        )}
 
         <BrutalButton
           variant={form.activeType === "expense" ? "danger" : "primary"}

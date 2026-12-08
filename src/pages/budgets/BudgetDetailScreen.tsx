@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { AppHeader } from "@/components/atoms/AppHeader";
-import { useBudgetProgress, } from "@/hooks/useBudgetProgress";
+import { useBudgetProgress } from "@/hooks/useBudgetProgress";
+import { useBillingCycle } from "@/hooks/useBillingCycle";
+import { getCycleRangeForDate, parseLocalDate, shiftCycleDate } from "@/lib/dateCycle";
 import { formatIDR, cn } from "@/lib/utils";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -9,7 +11,6 @@ import {
 import { liveQuery } from "dexie";
 import { db, type Transaction } from "@/db/db";
 import {
-  startOfMonth, endOfMonth, subMonths,
   startOfWeek, endOfWeek, subWeeks,
   startOfYear, endOfYear, subYears,
   format
@@ -23,6 +24,7 @@ export function BudgetDetailScreen() {
 
   // Ambil semua progress, dan cari yang cocok dengan id anggaran
   const { progresses } = useBudgetProgress();
+  const { billingStartDay } = useBillingCycle();
   const progress = progresses.find((p) => p.budget.id === id) || null;
 
   const [historyData, setHistoryData] = useState<any[]>([]);
@@ -43,30 +45,31 @@ export function BudgetDetailScreen() {
 
       for (let i = 4; i >= 0; i--) {
         let label = "";
-        let startDate: Date;
-        let endDate: Date;
+        let startStr: string;
+        let endStr: string;
         const now = new Date();
 
         if (progress.budget.cycle === "weekly") {
           const d = subWeeks(now, i);
-          startDate = startOfWeek(d, { weekStartsOn: 1 });
-          endDate = endOfWeek(d, { weekStartsOn: 1 });
+          startStr = format(startOfWeek(d, { weekStartsOn: 1 }), "yyyy-MM-dd");
+          endStr = format(endOfWeek(d, { weekStartsOn: 1 }), "yyyy-MM-dd");
           label = `W${format(d, "w")}`;
         } else if (progress.budget.cycle === "yearly") {
           const d = subYears(now, i);
-          startDate = startOfYear(d);
-          endDate = endOfYear(d);
+          startStr = format(startOfYear(d), "yyyy-MM-dd");
+          endStr = format(endOfYear(d), "yyyy-MM-dd");
           label = format(d, "yyyy");
         } else {
-          // monthly default
-          const d = subMonths(now, i);
-          startDate = startOfMonth(d);
-          endDate = endOfMonth(d);
-          label = format(d, "MMM", { locale: idLocale });
+          // monthly default (respects payday billingStartDay)
+          const ref = shiftCycleDate(now, -i, billingStartDay);
+          const range = getCycleRangeForDate(ref, billingStartDay);
+          startStr = range.startStr;
+          endStr = range.endStr;
+          label =
+            billingStartDay > 1
+              ? format(range.startDate, "d MMM", { locale: idLocale })
+              : format(range.startDate, "MMM", { locale: idLocale });
         }
-
-        const startStr = format(startDate, "yyyy-MM-dd");
-        const endStr = format(endDate, "yyyy-MM-dd");
 
         const total = txs
           .filter(t => t.type === "expense" && t.date >= startStr && t.date <= endStr)
@@ -85,23 +88,21 @@ export function BudgetDetailScreen() {
 
     // Fetch transactions for the current active period
     const subTxs = liveQuery(async () => {
-      let startDate: Date;
-      let endDate: Date;
+      let startStr: string;
+      let endStr: string;
       const now = new Date();
 
       if (progress.budget.cycle === "weekly") {
-        startDate = startOfWeek(now, { weekStartsOn: 1 });
-        endDate = endOfWeek(now, { weekStartsOn: 1 });
+        startStr = format(startOfWeek(now, { weekStartsOn: 1 }), "yyyy-MM-dd");
+        endStr = format(endOfWeek(now, { weekStartsOn: 1 }), "yyyy-MM-dd");
       } else if (progress.budget.cycle === "yearly") {
-        startDate = startOfYear(now);
-        endDate = endOfYear(now);
+        startStr = format(startOfYear(now), "yyyy-MM-dd");
+        endStr = format(endOfYear(now), "yyyy-MM-dd");
       } else {
-        startDate = startOfMonth(now);
-        endDate = endOfMonth(now);
+        const range = getCycleRangeForDate(now, billingStartDay);
+        startStr = range.startStr;
+        endStr = range.endStr;
       }
-
-      const startStr = format(startDate, "yyyy-MM-dd");
-      const endStr = format(endDate, "yyyy-MM-dd");
 
       const catIds = progress.categories.map(c => c.id);
 
@@ -122,7 +123,7 @@ export function BudgetDetailScreen() {
       subHistory.unsubscribe();
       subTxs.unsubscribe();
     };
-  }, [progress]);
+  }, [progress, billingStartDay]);
 
   if (!progress) {
     return (
@@ -137,17 +138,16 @@ export function BudgetDetailScreen() {
 
   let cycleLabel = "";
   let dateRange = "";
-  const now = new Date();
 
   if (progress.budget.cycle === "weekly") {
     cycleLabel = "Mingguan";
-    dateRange = `${format(startOfWeek(now, { weekStartsOn: 1 }), "dd MMM", { locale: idLocale })} - ${format(endOfWeek(now, { weekStartsOn: 1 }), "dd MMM", { locale: idLocale })}`;
+    dateRange = progress.periodLabel;
   } else if (progress.budget.cycle === "yearly") {
     cycleLabel = "Tahunan";
-    dateRange = format(now, "yyyy");
+    dateRange = progress.periodLabel;
   } else {
     cycleLabel = "Bulanan";
-    dateRange = format(now, "MMMM yyyy", { locale: idLocale });
+    dateRange = progress.periodLabel;
   }
 
   const budgetName = progress.budget.name || progress.categories[0]?.name || "Anggaran";
@@ -238,7 +238,7 @@ export function BudgetDetailScreen() {
                         {tx.description || categoryName}
                       </p>
                       <p className="text-[10px] font-bold text-brutal-black/60 truncate uppercase">
-                        {format(new Date(tx.date), "dd MMM yyyy", { locale: idLocale })}
+                        {format(parseLocalDate(tx.date), "dd MMM yyyy", { locale: idLocale })}
                         {tx.description && ` • ${categoryName}`}
                       </p>
                     </div>

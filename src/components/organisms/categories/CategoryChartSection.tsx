@@ -1,13 +1,23 @@
 import { useState, useEffect } from "react";
 import { cn, formatIDR } from "@/lib/utils";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronUp } from "lucide-react";
+import { format } from "date-fns";
+import { id as idLocale } from "date-fns/locale";
 import { EmptyState } from "@/components/atoms";
+import type { Transaction } from "@/db/db";
+import { parseLocalDate } from "@/lib/dateCycle";
 
 export interface PieSlice {
+  categoryId: string;
   label: string;
   value: number;
+  count: number;
+  average: number;
+  prevValue: number;
+  deltaPercent: number | null;
   color: string;
   percentage: number;
+  transactions: Transaction[];
 }
 
 interface SvgPieChartProps {
@@ -38,6 +48,18 @@ function SvgPieChart({
       x: cx + radius * Math.cos(angle),
       y: cy + radius * Math.sin(angle),
     };
+  }
+
+  function describeFullDonut(outerR: number, innerR: number): string {
+    return [
+      `M ${cx} ${cy - outerR}`,
+      `A ${outerR} ${outerR} 0 1 1 ${cx} ${cy + outerR}`,
+      `A ${outerR} ${outerR} 0 1 1 ${cx} ${cy - outerR}`,
+      `M ${cx} ${cy - innerR}`,
+      `A ${innerR} ${innerR} 0 1 0 ${cx} ${cy + innerR}`,
+      `A ${innerR} ${innerR} 0 1 0 ${cx} ${cy - innerR}`,
+      "Z",
+    ].join(" ");
   }
 
   function describeArc(
@@ -71,14 +93,18 @@ function SvgPieChart({
 
         const isActive = activeIndex === i;
         const outerR = isActive ? activeR : R;
+        const isFullCircle = slices.length === 1 || slice.percentage >= 99.99;
 
-        const d = describeArc(startAngle, endAngle, outerR, r);
+        const d = isFullCircle
+          ? describeFullDonut(outerR, r)
+          : describeArc(startAngle, endAngle, outerR, r);
 
         return (
           <path
-            key={i}
+            key={slice.categoryId || i}
             d={d}
             fill={slice.color}
+            fillRule={isFullCircle ? "evenodd" : undefined}
             stroke="#0a0a0a"
             strokeWidth={isActive ? 3 : 2}
             style={{ cursor: "pointer", transition: "d 120ms ease" }}
@@ -107,7 +133,9 @@ function SvgPieChart({
         fontFamily="Inter, sans-serif"
         style={{ textTransform: "uppercase", letterSpacing: "0.05em" }}
       >
-        {activeIndex !== null ? slices[activeIndex].label.split(" ")[0] : "TOTAL"}
+        {activeIndex !== null && slices[activeIndex]
+          ? slices[activeIndex].label.split(" ")[0]
+          : "TOTAL"}
       </text>
       <text
         x={cx}
@@ -119,7 +147,7 @@ function SvgPieChart({
         fontWeight="900"
         fontFamily="Inter, sans-serif"
       >
-        {activeIndex !== null
+        {activeIndex !== null && slices[activeIndex]
           ? `${slices[activeIndex].percentage.toFixed(1)}%`
           : `${slices.length} kat`}
       </text>
@@ -130,11 +158,13 @@ function SvgPieChart({
 export interface CategoryChartSectionProps {
   slices: PieSlice[];
   expenseTotal: number;
+  onTransactionClick?: (tx: Transaction) => void;
 }
 
 export function CategoryChartSection({
   slices,
   expenseTotal,
+  onTransactionClick,
 }: CategoryChartSectionProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
@@ -147,10 +177,10 @@ export function CategoryChartSection({
     setActiveIndex(activeIndex === i ? null : i);
   }
 
-  const chartLabel =
-    activeIndex !== null
-      ? `${slices[activeIndex].label}: ${formatIDR(slices[activeIndex].value)} (${slices[activeIndex].percentage.toFixed(1)}%)`
-      : `Total Pengeluaran: ${formatIDR(expenseTotal)}`;
+  const activeSlice = activeIndex !== null ? slices[activeIndex] : undefined;
+  const chartLabel = activeSlice
+    ? `${activeSlice.label}: ${formatIDR(activeSlice.value)} (${activeSlice.percentage.toFixed(1)}%)`
+    : `Total Pengeluaran: ${formatIDR(expenseTotal)}`;
 
   return (
     <>
@@ -190,52 +220,113 @@ export function CategoryChartSection({
         )}
       </div>
 
-      {/* ── Category Legend List ─────────────────────────────────────────────── */}
+      {/* ── Category Legend List + Drill-down ───────────────────────────────── */}
       {slices.length > 0 && (
         <div className="px-4 pt-4">
           <p className="text-xs font-black uppercase tracking-wider mb-3 opacity-60">
-            Rincian Kategori
+            Rincian Kategori (Ketuk untuk detail transaksi)
           </p>
           <div className="flex flex-col border-2 border-brutal-black divide-y-2 divide-brutal-black bg-brutal-white shadow-brutal-md">
-            {slices.map((s, i) => (
-              <button
-                key={s.label}
-                onClick={() => handleSliceClick(i)}
-                className={cn(
-                  "flex items-center gap-3 px-4 py-3 text-left brutal-press",
-                  activeIndex === i ? "bg-brutal-black" : "bg-transparent"
-                )}
-              >
-                <div
-                  className="h-4 w-4 shrink-0 border-2 border-brutal-black"
-                  style={{ backgroundColor: s.color }}
-                />
-                <span
-                  className={cn(
-                    "flex-1 text-sm font-bold",
-                    activeIndex === i ? "text-brutal-lime" : "text-brutal-black"
+            {slices.map((s, i) => {
+              const isOpen = activeIndex === i;
+              return (
+                <div key={s.categoryId || s.label} className="flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() => handleSliceClick(i)}
+                    className={cn(
+                      "flex items-center gap-3 px-4 py-3 text-left brutal-press",
+                      isOpen ? "bg-brutal-black" : "bg-transparent"
+                    )}
+                  >
+                    <div
+                      className="h-4 w-4 shrink-0 border-2 border-brutal-black"
+                      style={{ backgroundColor: s.color }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={cn(
+                            "text-sm font-bold truncate",
+                            isOpen ? "text-brutal-lime" : "text-brutal-black"
+                          )}
+                        >
+                          {s.label}
+                        </span>
+                        {s.deltaPercent !== null && (
+                          <span
+                            className={cn(
+                              "px-1.5 py-0.5 text-[9px] font-black border border-brutal-black",
+                              s.deltaPercent > 0
+                                ? "bg-brutal-rose text-brutal-black"
+                                : "bg-brutal-emerald text-brutal-black"
+                            )}
+                          >
+                            {s.deltaPercent > 0 ? `+${s.deltaPercent}%` : `${s.deltaPercent}%`}
+                          </span>
+                        )}
+                      </div>
+                      <p
+                        className={cn(
+                          "text-[10px] font-bold mt-0.5",
+                          isOpen ? "text-white/70" : "text-brutal-black/55"
+                        )}
+                      >
+                        {s.count}x • rata-rata {formatIDR(s.average)}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p
+                        className={cn(
+                          "text-sm font-black",
+                          isOpen ? "text-white" : "text-brutal-black"
+                        )}
+                      >
+                        {formatIDR(s.value)}
+                      </p>
+                      <p
+                        className={cn(
+                          "text-[10px] font-bold",
+                          isOpen ? "text-brutal-lime/75" : "text-brutal-black/45"
+                        )}
+                      >
+                        {s.percentage.toFixed(0)}%
+                      </p>
+                    </div>
+                    {isOpen ? (
+                      <ChevronUp size={16} className="text-brutal-lime shrink-0" />
+                    ) : (
+                      <ChevronDown size={16} className="text-brutal-black/40 shrink-0" />
+                    )}
+                  </button>
+
+                  {isOpen && s.transactions.length > 0 && (
+                    <div className="border-t-2 border-brutal-black bg-brutal-bg divide-y divide-brutal-black/20">
+                      {s.transactions.map((tx) => (
+                        <button
+                          key={tx.id}
+                          type="button"
+                          onClick={() => onTransactionClick?.(tx)}
+                          className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-brutal-white/70 transition-colors"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold truncate text-brutal-black">
+                              {tx.description || s.label}
+                            </p>
+                            <p className="text-[10px] font-bold text-brutal-black/55">
+                              {format(parseLocalDate(tx.date), "d MMM yyyy", { locale: idLocale })}
+                            </p>
+                          </div>
+                          <span className="text-xs font-black text-brutal-rose shrink-0">
+                            -{formatIDR(tx.amount)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   )}
-                >
-                  {s.label}
-                </span>
-                <span
-                  className={cn(
-                    "text-sm font-black",
-                    activeIndex === i ? "text-white" : "text-brutal-black"
-                  )}
-                >
-                  {formatIDR(s.value)}
-                </span>
-                <span
-                  className={cn(
-                    "text-xs font-bold w-10 text-right",
-                    activeIndex === i ? "text-brutal-lime/70" : "text-brutal-black/40"
-                  )}
-                >
-                  {s.percentage.toFixed(0)}%
-                </span>
-              </button>
-            ))}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

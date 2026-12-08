@@ -1,15 +1,17 @@
 import { useState, useEffect } from "react";
 import { liveQuery } from "dexie";
 import { db, type Budget, type Category } from "@/db/db";
+import { useBillingCycle } from "@/hooks/useBillingCycle";
+import { getCycleRangeForDate } from "@/lib/dateCycle";
 import {
   startOfWeek,
   endOfWeek,
-  startOfMonth,
-  endOfMonth,
   startOfYear,
   endOfYear,
   differenceInCalendarDays,
+  format,
 } from "date-fns";
+import { id as idLocale } from "date-fns/locale";
 
 export interface BudgetProgress {
   budget: Budget;
@@ -19,11 +21,13 @@ export interface BudgetProgress {
   remaining: number;
   remainingDays: number;
   safeDailyLimit: number;
+  periodLabel: string;
   status: "safe" | "warning" | "critical";
 }
 
 export function useBudgetProgress() {
   const [progresses, setProgresses] = useState<BudgetProgress[]>([]);
+  const { billingStartDay } = useBillingCycle();
 
   useEffect(() => {
     const sub = liveQuery(async () => {
@@ -35,33 +39,45 @@ export function useBudgetProgress() {
         if (catIds.length === 0) continue;
 
         const categories = await db.categories.where("id").anyOf(catIds).toArray();
-        if (categories.length === 0) continue; 
+        if (categories.length === 0) continue;
 
         const now = new Date();
         let startDate: Date;
         let endDate: Date;
+        let startStr: string;
+        let endStr: string;
+        let periodLabel: string;
 
         switch (budget.cycle) {
           case "weekly":
             startDate = startOfWeek(now, { weekStartsOn: 1 });
             endDate = endOfWeek(now, { weekStartsOn: 1 });
-            break;
-          case "monthly":
-            startDate = startOfMonth(now);
-            endDate = endOfMonth(now);
+            startStr = format(startDate, "yyyy-MM-dd");
+            endStr = format(endDate, "yyyy-MM-dd");
+            periodLabel = `${format(startDate, "d MMM", { locale: idLocale })} – ${format(
+              endDate,
+              "d MMM",
+              { locale: idLocale }
+            )}`;
             break;
           case "yearly":
             startDate = startOfYear(now);
             endDate = endOfYear(now);
+            startStr = format(startDate, "yyyy-MM-dd");
+            endStr = format(endDate, "yyyy-MM-dd");
+            periodLabel = format(now, "yyyy");
             break;
-          default:
-            startDate = startOfMonth(now);
-            endDate = endOfMonth(now);
+          case "monthly":
+          default: {
+            const cycle = getCycleRangeForDate(now, billingStartDay);
+            startDate = cycle.startDate;
+            endDate = cycle.endDate;
+            startStr = cycle.startStr;
+            endStr = cycle.endStr;
+            periodLabel = cycle.label;
+            break;
+          }
         }
-
-        // Transactions are stored as YYYY-MM-DD
-        const startStr = startDate.toISOString().split("T")[0];
-        const endStr = endDate.toISOString().split("T")[0];
 
         // Fetch transactions for these category IDs
         const txs = await db.transactions
@@ -69,7 +85,7 @@ export function useBudgetProgress() {
           .anyOf(catIds)
           .toArray();
 
-        // Filter by date range and expense type
+        // Filter by local YYYY-MM-DD range and expense type
         const cycleTxs = txs.filter(
           (tx) => tx.date >= startStr && tx.date <= endStr && tx.type === "expense"
         );
@@ -92,6 +108,7 @@ export function useBudgetProgress() {
           remaining,
           remainingDays,
           safeDailyLimit,
+          periodLabel,
           status,
         });
       }
@@ -106,7 +123,7 @@ export function useBudgetProgress() {
     });
 
     return () => sub.unsubscribe();
-  }, []);
+  }, [billingStartDay]);
 
   return { progresses };
 }

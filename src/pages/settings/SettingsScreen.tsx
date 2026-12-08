@@ -5,6 +5,8 @@ import { toast } from "sonner";
 
 import { useAuth } from "@/hooks/useAuth";
 import { useWallets } from "@/hooks/useWallets";
+import { useBillingCycle } from "@/hooks/useBillingCycle";
+import { getCycleRangeForDate } from "@/lib/dateCycle";
 import { type Wallet as WalletType } from "@/db/db";
 import { exportBackupBlob, importBackupFile } from "@/lib/backupService";
 import type { WalletUpdateInput } from "@/lib/validation";
@@ -41,6 +43,8 @@ export function SettingsScreen() {
     unarchiveWallet,
     reconcileAllWallets,
   } = useWallets();
+  const { billingStartDay, updateBillingStartDay } = useBillingCycle();
+  const activeCycle = getCycleRangeForDate(new Date(), billingStartDay);
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -287,6 +291,12 @@ export function SettingsScreen() {
         <DataManagementSection
           onCategoriesClick={() => navigate("/settings/categories")}
           onBudgetsClick={() => navigate("/settings/budgets")}
+          billingStartDay={billingStartDay}
+          activeCycleLabel={activeCycle.label}
+          onBillingStartDayChange={(day) => {
+            const next = updateBillingStartDay(day);
+            toast.success(`Siklus bulanan diatur mulai tanggal ${next}.`);
+          }}
         />
 
         {/* AI Configuration Section */}
