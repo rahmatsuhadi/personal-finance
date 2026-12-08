@@ -3,7 +3,7 @@ import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import { cn, formatIDR } from "@/lib/utils";
 import { SmallIconButton } from "@/components/atoms/SmallIconButton";
-import { type Transaction } from "@/db/db";
+import { type Category, type Transaction } from "@/db/db";
 
 const TYPE_ICON: Record<Transaction["type"], React.ReactNode> = {
   income: <ArrowDown size={18} strokeWidth={2.5} />,
@@ -20,6 +20,7 @@ const TYPE_TEXT_COLOR: Record<Transaction["type"], string> = {
 export interface CalendarDayDrawerProps {
   selectedDate: Date;
   transactions: Transaction[];
+  categoryMap?: Map<string, Category>;
   onClose: () => void;
   onPrevDay: () => void;
   onNextDay: () => void;
@@ -29,6 +30,7 @@ export interface CalendarDayDrawerProps {
 export function CalendarDayDrawer({
   selectedDate,
   transactions,
+  categoryMap,
   onClose,
   onPrevDay,
   onNextDay,
@@ -125,7 +127,12 @@ export function CalendarDayDrawer({
                     </span>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold truncate">{tx.description}</p>
-                      <p className="text-[10px] text-brutal-black/50">{tx.category}</p>
+                      <p className="text-[10px] text-brutal-black/50">
+                        {tx.type === "transfer"
+                          ? "Transfer"
+                          : (tx.categoryId ? categoryMap?.get(tx.categoryId)?.name : undefined) ??
+                            "Tanpa Kategori"}
+                      </p>
                     </div>
                     <p className={cn("text-sm font-black shrink-0", TYPE_TEXT_COLOR[tx.type])}>
                       {tx.type === "income" ? "+" : tx.type === "expense" ? "-" : ""}

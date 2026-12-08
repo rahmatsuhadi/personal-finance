@@ -3,7 +3,7 @@ import { BrutalButton } from "@/components/atoms/BrutalButton";
 import { BrutalInput } from "@/components/atoms/BrutalInput";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
-import type { Wallet } from "@/db/db";
+import type { WalletCreateInput } from "@/lib/validation";
 
 // ─── Color Options ────────────────────────────────────────────────────────────
 
@@ -23,7 +23,7 @@ const COLOR_OPTIONS: { label: string; value: string; bg: string }[] = [
 interface AddWalletModalProps {
   open: boolean;
   onClose: () => void;
-  onSave: (wallet: Omit<Wallet, "id" | "updatedAt">) => Promise<void>;
+  onSave: (wallet: WalletCreateInput) => Promise<void>;
 }
 
 export function AddWalletModal({ open, onClose, onSave }: AddWalletModalProps) {
@@ -64,7 +64,7 @@ export function AddWalletModal({ open, onClose, onSave }: AddWalletModalProps) {
         name: name.trim(),
         currency,
         colorClass,
-        balance: balanceNum,
+        initialBalance: balanceNum,
       });
       reset();
       onClose();

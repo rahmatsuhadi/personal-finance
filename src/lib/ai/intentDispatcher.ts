@@ -1,12 +1,14 @@
 import { db, type Transaction } from "@/db/db";
+import { format } from "date-fns";
+import { resolveCategoryId } from "@/lib/migrationHelpers";
 import { transactionRepository } from "@/repositories/transactionRepository";
-import { applyBalanceAdd } from "@/hooks/useTransactions";
 
 export interface AddTxIntentData {
   type: "income" | "expense" | "transfer";
   amount: number;
   description: string;
-  category: string;
+  category?: string;
+  date?: string;
   walletName?: string;
   fromWalletName?: string;
   toWalletName?: string;
@@ -40,7 +42,7 @@ function getLevenshteinDistance(a: string, b: string): number {
 export function fuzzyMatch(input: string, targets: string[]): string | null {
   if (!input) return null;
   const cleanInput = input.trim().toLowerCase();
-  
+
   // 1. Check exact match (case insensitive)
   for (const target of targets) {
     if (target.trim().toLowerCase() === cleanInput) {
@@ -71,61 +73,69 @@ export function fuzzyMatch(input: string, targets: string[]): string | null {
   return bestMatch;
 }
 
-export async function dispatchIntent(intent: IntentPayload): Promise<{ id: string; transaction: Omit<Transaction, "id" | "updatedAt"> }> {
+export async function dispatchIntent(
+  intent: IntentPayload
+): Promise<{ id: string; transaction: Omit<Transaction, "id" | "updatedAt"> }> {
   if (intent.type !== "ADD_TX") {
     throw new Error(`Unsupported intent type: ${intent.type}`);
   }
 
   const { data } = intent;
-  
-  // Get all wallets and categories to do fuzzy matching
-  const [wallets, categories] = await Promise.all([
+
+  const [allWallets, categories] = await Promise.all([
     db.wallets.toArray(),
-    db.categories.toArray()
+    db.categories.toArray(),
   ]);
 
-  const walletNames = wallets.map(w => w.name);
-  const categoryNames = categories.map(c => c.name);
+  const activeWallets = allWallets.filter((w) => !w.isArchived);
+  if (activeWallets.length === 0) {
+    throw new Error("Belum ada dompet aktif. Tambahkan dompet terlebih dahulu.");
+  }
 
-  // Resolve Category
-  const resolvedCategory = fuzzyMatch(data.category, categoryNames) || data.category || "Lainnya";
+  const walletNames = activeWallets.map((w) => w.name);
+  const txDate = data.date || format(new Date(), "yyyy-MM-dd");
 
-  // Resolve Wallets
-  let walletId: string | undefined;
-  let fromWalletId: string | undefined;
-  let toWalletId: string | undefined;
+  let tx: Omit<Transaction, "id" | "updatedAt">;
 
   if (data.type === "transfer") {
     const matchedFrom = data.fromWalletName ? fuzzyMatch(data.fromWalletName, walletNames) : null;
     const matchedTo = data.toWalletName ? fuzzyMatch(data.toWalletName, walletNames) : null;
-    
-    const fromW = matchedFrom ? wallets.find(w => w.name === matchedFrom) : null;
-    const toW = matchedTo ? wallets.find(w => w.name === matchedTo) : null;
 
-    fromWalletId = fromW?.id;
-    toWalletId = toW?.id;
+    const fromW = matchedFrom ? activeWallets.find((w) => w.name === matchedFrom) : null;
+    const toW = matchedTo ? activeWallets.find((w) => w.name === matchedTo) : null;
+
+    if (!fromW || !toW) {
+      throw new Error("Dompet asal atau tujuan transfer tidak ditemukan.");
+    }
+
+    tx = {
+      type: "transfer",
+      amount: data.amount,
+      description: data.description || "Transfer AI",
+      date: txDate,
+      fromWalletId: fromW.id,
+      toWalletId: toW.id,
+      transferFee: 0,
+    };
   } else {
     const matchedWallet = data.walletName ? fuzzyMatch(data.walletName, walletNames) : null;
-    const w = matchedWallet ? wallets.find(w => w.name === matchedWallet) : null;
-    walletId = w?.id || wallets[0]?.id; // Default to first wallet if not found
+    const wallet = (matchedWallet ? activeWallets.find((w) => w.name === matchedWallet) : null) ?? activeWallets[0];
+
+    const categoryId = resolveCategoryId(data.category, data.type, categories);
+    if (!categoryId) {
+      throw new Error("Kategori transaksi tidak tersedia.");
+    }
+
+    tx = {
+      type: data.type,
+      amount: data.amount,
+      description: data.description || "Transaksi AI",
+      categoryId,
+      walletId: wallet.id,
+      date: txDate,
+    };
   }
 
-  // Construct Transaction Object
-  const tx: Omit<Transaction, "id" | "updatedAt"> = {
-    type: data.type,
-    amount: data.amount,
-    description: data.description || "Transaksi AI",
-    category: resolvedCategory,
-    date: new Date().toISOString().split("T")[0],
-  };
-
-  if (walletId) tx.walletId = walletId;
-  if (fromWalletId) tx.fromWalletId = fromWalletId;
-  if (toWalletId) tx.toWalletId = toWalletId;
-
-  // Add transaction to DB and apply balance
   const id = await transactionRepository.add(tx);
-  await applyBalanceAdd(tx);
-
   return { id, transaction: tx };
 }

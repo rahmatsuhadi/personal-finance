@@ -19,6 +19,7 @@ export function useChatHistory() {
   ]);
   const [isTyping, setIsTyping] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const confirmingIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -109,9 +110,11 @@ export function useChatHistory() {
 
   const confirmTransaction = useCallback(
     async (messageId: string) => {
+      if (confirmingIdsRef.current.has(messageId)) return;
       const msg = messages.find((m) => m.id === messageId);
       if (!msg || msg.metadata?.type !== "transaction_confirmation" || msg.metadata.isApproved) return;
 
+      confirmingIdsRef.current.add(messageId);
       try {
         const data = msg.metadata.data;
 
@@ -121,7 +124,8 @@ export function useChatHistory() {
             type: data.type,
             amount: data.amount,
             description: data.description,
-            category: data.category || "Lainnya",
+            category: data.category,
+            date: data.date,
             walletName: data.walletName,
           },
         };
@@ -160,6 +164,8 @@ export function useChatHistory() {
           timestamp: new Date(),
         };
         setMessages((prev) => [...prev, errMsg]);
+      } finally {
+        confirmingIdsRef.current.delete(messageId);
       }
     },
     [messages]

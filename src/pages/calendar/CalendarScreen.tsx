@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { SmallIconButton } from "@/components/atoms";
 import { CalendarDayDrawer } from "@/components/organisms";
 import { useCalendarData } from "@/hooks/useCalendarData";
+import { useCategories } from "@/hooks/useCategories";
 import { type Transaction } from "@/db/db";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -33,6 +34,7 @@ const DAY_LABELS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 export function CalendarScreen() {
   const navigate = useNavigate();
   const calendar = useCalendarData();
+  const { categoryMap } = useCategories();
 
   const selectedDayTx = calendar.selectedDate
     ? calendar.allTransactions.filter((t) => t.date === toDateStr(calendar.selectedDate!))
@@ -171,6 +173,7 @@ export function CalendarScreen() {
         <CalendarDayDrawer
           selectedDate={calendar.selectedDate}
           transactions={selectedDayTx}
+          categoryMap={categoryMap}
           onClose={() => calendar.setSelectedDate(null)}
           onPrevDay={calendar.handlePrevDay}
           onNextDay={calendar.handleNextDay}

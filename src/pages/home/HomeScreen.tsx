@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useWallets } from "@/hooks/useWallets";
 import { useTransactions, type FilterType, type FilterPeriod } from "@/hooks/useTransactions";
 import { useBudgetProgress } from "@/hooks/useBudgetProgress";
+import { useCategories } from "@/hooks/useCategories";
 
 import { formatIDR } from "@/lib/utils";
 import { type Transaction } from "@/db/db";
@@ -40,6 +41,7 @@ export function HomeScreen() {
 
   const { grouped } = useTransactions(filterType, filterPeriod);
   const { progresses } = useBudgetProgress();
+  const { categoryMap } = useCategories();
   
   const alertProgresses = progresses.filter((p) => p.status === "warning" || p.status === "critical");
   const firstName = user?.name?.split(" ")[0] ?? "Kamu";
@@ -116,6 +118,7 @@ export function HomeScreen() {
         grouped={grouped}
         filterPeriod={filterPeriod}
         filterType={filterType}
+        categoryMap={categoryMap}
         onTransactionClick={handleTransactionClick}
       />
 

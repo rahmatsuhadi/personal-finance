@@ -33,8 +33,13 @@ export const financialContextLib = {
     const monthStartStr = format(startOfMonth(now), "yyyy-MM-dd");
     const monthEndStr = format(endOfMonth(now), "yyyy-MM-dd");
 
-    // 1. Ambil Data Dasar Dompet & Transaksi (Sama seperti sebelumnya)
-    const wallets = await db.wallets.toArray();
+    // 1. Ambil Data Dasar Dompet & Transaksi
+    const [allWallets, categories] = await Promise.all([
+      db.wallets.toArray(),
+      db.categories.toArray(),
+    ]);
+    const wallets = allWallets.filter((w) => !w.isArchived);
+    const catNameById = new Map(categories.map((c) => [c.id, c.name]));
     const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
     const walletDetails = wallets.map((w) => `${w.name}: Rp ${w.balance.toLocaleString("id-ID")}`).join(", ");
 
@@ -49,7 +54,10 @@ export const financialContextLib = {
     // Kategori & Item Terbesar (Sama seperti sebelumnya)
     const catMap = new Map<string, number>();
     const expenseTxsMonth = txsMonth.filter((t) => t.type === "expense");
-    expenseTxsMonth.forEach((t) => catMap.set(t.category, (catMap.get(t.category) ?? 0) + t.amount));
+    expenseTxsMonth.forEach((t) => {
+      const catName = (t.categoryId ? catNameById.get(t.categoryId) : undefined) ?? "Tanpa Kategori";
+      catMap.set(catName, (catMap.get(catName) ?? 0) + t.amount);
+    });
     const sortedCategories = [...catMap.entries()].sort(([, a], [, b]) => b - a).slice(0, 3).map(([cat, amt]) => `${cat} (Rp ${amt.toLocaleString("id-ID")})`).join(", ");
     let biggestExpenseItem = "Tidak ada pengeluaran";
     if (expenseTxsMonth.length > 0) {

@@ -69,12 +69,12 @@ export function EditTransactionScreen() {
 
   const activeTab = TAB_CONFIG.find((t) => t.type === form.activeType) || TAB_CONFIG[1];
 
-  function buildWalletOptions(excludeId?: string) {
+  function buildWalletOptions(excludeId?: string, keepId?: string) {
     return form.wallets
-      .filter((w) => String(w.id) !== excludeId)
+      .filter((w) => (!w.isArchived || String(w.id) === keepId) && String(w.id) !== excludeId)
       .map((w) => ({
         value: String(w.id),
-        label: w.name,
+        label: w.isArchived ? `${w.name} (Arsip)` : w.name,
         sublabel: `Saldo: ${formatIDR(w.balance)}`,
         accentColor: COLOR_HEX[w.colorClass] ?? "#ffd60a",
       }));
@@ -114,7 +114,7 @@ export function EditTransactionScreen() {
           return (
             <button
               key={tab.type}
-              onClick={() => form.setActiveType(tab.type)}
+              onClick={() => form.handleTypeChange(tab.type)}
               className={cn(
                 "flex flex-1 flex-col items-center justify-center gap-1 py-3",
                 "text-[10px] font-black uppercase tracking-wider brutal-press",
@@ -173,7 +173,7 @@ export function EditTransactionScreen() {
               options={form.categories.map((c) => {
                 const IconComp = (LucideIcons as any)[c.icon || "Tag"];
                 return {
-                  value: c.name,
+                  value: c.id,
                   label: c.name,
                   prefix: (
                     <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center border-2 border-brutal-black", c.colorClass ? `bg-${c.colorClass}` : "bg-brutal-yellow")}>
@@ -196,13 +196,13 @@ export function EditTransactionScreen() {
               selectedValueLabel={form.walletLabel}
               valueHint={form.walletHint}
               accentColor={form.walletColor}
-              options={buildWalletOptions()}
+              options={buildWalletOptions(undefined, form.walletId)}
               error={form.errors.walletId}
               onSelect={(val: string, label: string, color?: string) => {
                 form.setWalletId(val);
                 form.setWalletLabel(label);
                 form.setWalletColor(color || "");
-                const opt = buildWalletOptions().find(o => o.value === val);
+                const opt = buildWalletOptions(undefined, form.walletId).find(o => o.value === val);
                 form.setWalletHint(opt?.sublabel || "");
               }}
             />
@@ -215,7 +215,7 @@ export function EditTransactionScreen() {
               value={form.fromWalletId}
               selectedValueLabel={form.fromWalletLabel}
               accentColor={form.fromWalletColor}
-              options={buildWalletOptions(form.toWalletId)}
+              options={buildWalletOptions(form.toWalletId, form.fromWalletId)}
               error={form.errors.fromWalletId}
               onSelect={(val: string, label: string, color?: string) => {
                 form.setFromWalletId(val);
@@ -230,7 +230,7 @@ export function EditTransactionScreen() {
               value={form.toWalletId}
               selectedValueLabel={form.toWalletLabel}
               accentColor={form.toWalletColor}
-              options={buildWalletOptions(form.fromWalletId)}
+              options={buildWalletOptions(form.fromWalletId, form.toWalletId)}
               error={form.errors.toWalletId}
               onSelect={(val: string, label: string, color?: string) => {
                 form.setToWalletId(val);

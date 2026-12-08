@@ -1,4 +1,4 @@
-import { type Transaction } from "@/db/db";
+import { type Category, type Transaction } from "@/db/db";
 import { cn, formatIDR } from "@/lib/utils";
 import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight } from "lucide-react";
 
@@ -16,6 +16,7 @@ function formatAmount(amount: number, type: Transaction["type"]): string {
 
 interface TransactionItemProps {
   transaction: Transaction;
+  categoryName?: string;
   onClick?: () => void;
 }
 
@@ -43,9 +44,11 @@ const typeConfig = {
   },
 };
 
-export function TransactionItem({ transaction, onClick }: TransactionItemProps) {
+export function TransactionItem({ transaction, categoryName, onClick }: TransactionItemProps) {
   const config = typeConfig[transaction.type];
   const Icon = config.icon;
+  const displayCategory =
+    transaction.type === "transfer" ? "Transfer" : categoryName || "Tanpa Kategori";
 
   return (
     <div
@@ -73,7 +76,7 @@ export function TransactionItem({ transaction, onClick }: TransactionItemProps) 
           {transaction.description || config.label}
         </p>
         <p className="text-xs text-brutal-black/60 truncate">
-          {transaction.category}
+          {displayCategory}
         </p>
       </div>
 
@@ -92,12 +95,14 @@ export function TransactionItem({ transaction, onClick }: TransactionItemProps) 
 interface TransactionGroupProps {
   label: string;
   items: Transaction[];
+  categoryMap?: Map<string, Category>;
   onItemClick?: (tx: Transaction) => void;
 }
 
 export function TransactionGroup({
   label,
   items,
+  categoryMap,
   onItemClick,
 }: TransactionGroupProps) {
   return (
@@ -115,6 +120,7 @@ export function TransactionGroup({
           <TransactionItem
             key={tx.id}
             transaction={tx}
+            categoryName={tx.categoryId ? categoryMap?.get(tx.categoryId)?.name : undefined}
             onClick={onItemClick ? () => onItemClick(tx) : undefined}
           />
         ))}

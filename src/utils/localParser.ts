@@ -24,7 +24,7 @@ export async function generateResponse(query: string): Promise<string> {
 
   // ── Total saldo ─────────────────────────────────────────────────────────────
   if (q.includes("saldo") || q.includes("dompet")) {
-    const wallets = await db.wallets.toArray();
+    const wallets = (await db.wallets.toArray()).filter((w) => !w.isArchived);
     if (wallets.length === 0) {
       return "Kamu belum punya dompet. Buka tab **Profil** lalu tambah dompet pertamamu!";
     }
@@ -35,10 +35,17 @@ export async function generateResponse(query: string): Promise<string> {
 
   // ── Pengeluaran bulan ini ───────────────────────────────────────────────────
   if (q.includes("pengeluaran") || q.includes("keluar")) {
-    const txs = await db.transactions.where("date").between(monthStart, monthEnd, true, true).filter((t) => t.type === "expense").toArray();
+    const [txs, categories] = await Promise.all([
+      db.transactions.where("date").between(monthStart, monthEnd, true, true).filter((t) => t.type === "expense").toArray(),
+      db.categories.toArray(),
+    ]);
+    const catNameById = new Map(categories.map((c) => [c.id, c.name]));
     const total = txs.reduce((s, t) => s + t.amount, 0);
     const catMap = new Map<string, number>();
-    txs.forEach((t) => catMap.set(t.category, (catMap.get(t.category) ?? 0) + t.amount));
+    txs.forEach((t) => {
+      const cat = (t.categoryId ? catNameById.get(t.categoryId) : undefined) ?? "Tanpa Kategori";
+      catMap.set(cat, (catMap.get(cat) ?? 0) + t.amount);
+    });
     const sorted = [...catMap.entries()].sort(([, a], [, b]) => b - a);
     if (total === 0) return `Belum ada pengeluaran di bulan ${monthLabel}. Finansialmu aman!`;
     const catLines = sorted.slice(0, 5).map(([cat, amt]) => `  • ${cat}: ${formatIDR(amt)}`).join("\n");
@@ -55,10 +62,16 @@ export async function generateResponse(query: string): Promise<string> {
 
   // ── Transaksi terbesar ──────────────────────────────────────────────────────
   if (q.includes("terbesar") || q.includes("paling besar") || q.includes("terbanyak")) {
-    const txs = await db.transactions.where("date").between(monthStart, monthEnd, true, true).filter((t) => t.type === "expense").sortBy("amount");
+    const [txs, categories] = await Promise.all([
+      db.transactions.where("date").between(monthStart, monthEnd, true, true).filter((t) => t.type === "expense").sortBy("amount"),
+      db.categories.toArray(),
+    ]);
+    const catNameById = new Map(categories.map((c) => [c.id, c.name]));
     const top = txs.reverse().slice(0, 3);
     if (top.length === 0) return "Belum ada data pengeluaran bulan ini.";
-    const lines = top.map((t, i) => `  ${i + 1}. ${t.description} (${t.category}): ${formatIDR(t.amount)}`).join("\n");
+    const lines = top
+      .map((t, i) => `  ${i + 1}. ${t.description} (${(t.categoryId ? catNameById.get(t.categoryId) : undefined) ?? "Tanpa Kategori"}): ${formatIDR(t.amount)}`)
+      .join("\n");
     return `**Pengeluaran Terbesar Bulan Ini**:\n${lines}`;
   }
 
@@ -73,10 +86,17 @@ export async function generateResponse(query: string): Promise<string> {
 
   // ── Kategori ────────────────────────────────────────────────────────────────
   if (q.includes("kategori")) {
-    const txs = await db.transactions.where("date").between(monthStart, monthEnd, true, true).filter((t) => t.type === "expense").toArray();
+    const [txs, categories] = await Promise.all([
+      db.transactions.where("date").between(monthStart, monthEnd, true, true).filter((t) => t.type === "expense").toArray(),
+      db.categories.toArray(),
+    ]);
     if (txs.length === 0) return "Belum ada pengeluaran bulan ini.";
+    const catNameById = new Map(categories.map((c) => [c.id, c.name]));
     const catMap = new Map<string, number>();
-    txs.forEach((t) => catMap.set(t.category, (catMap.get(t.category) ?? 0) + t.amount));
+    txs.forEach((t) => {
+      const cat = (t.categoryId ? catNameById.get(t.categoryId) : undefined) ?? "Tanpa Kategori";
+      catMap.set(cat, (catMap.get(cat) ?? 0) + t.amount);
+    });
     const sorted = [...catMap.entries()].sort(([, a], [, b]) => b - a);
     const lines = sorted.map(([c, a]) => `  • ${c}: ${formatIDR(a)}`).join("\n");
     return `**Pengeluaran per Kategori** (${monthLabel}):\n${lines}`;

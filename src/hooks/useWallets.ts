@@ -1,19 +1,20 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { liveQuery } from "dexie";
-import { db } from "@/db/db";
+import { db, type Wallet } from "@/db/db";
 import { walletRepository } from "@/repositories/walletRepository";
-import type { Wallet } from "@/db/db";
+import { reconcileAllWallets, reconcileWalletBalance } from "@/lib/ledgerService";
+import type { WalletCreateInput, WalletUpdateInput } from "@/lib/validation";
 
 // ─── useWallets Hook ──────────────────────────────────────────────────────────
 
 export function useWallets() {
-  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [allWallets, setAllWallets] = useState<Wallet[]>([]);
   const [incomeTotal, setIncomeTotal] = useState(0);
   const [expenseTotal, setExpenseTotal] = useState(0);
 
   useEffect(() => {
-    const sub = liveQuery(() => walletRepository.getAll()).subscribe({
-      next: (data) => setWallets(data),
+    const sub = liveQuery(() => walletRepository.getAll({ includeArchived: true })).subscribe({
+      next: (data) => setAllWallets(data),
       error: (e) => console.error("[useWallets:wallets]", e),
     });
     return () => sub.unsubscribe();
@@ -22,7 +23,7 @@ export function useWallets() {
   useEffect(() => {
     const sub = liveQuery(() =>
       db.transactions
-        .filter(t => t.type === "income")
+        .filter((t) => t.type === "income")
         .toArray()
         .then((txs) => txs.reduce((sum, t) => sum + t.amount, 0))
     ).subscribe({
@@ -35,7 +36,7 @@ export function useWallets() {
   useEffect(() => {
     const sub = liveQuery(() =>
       db.transactions
-        .filter(t => t.type === "expense")
+        .filter((t) => t.type === "expense")
         .toArray()
         .then((txs) => txs.reduce((sum, t) => sum + t.amount, 0))
     ).subscribe({
@@ -45,30 +46,41 @@ export function useWallets() {
     return () => sub.unsubscribe();
   }, []);
 
-  const totalBalance = wallets.reduce((sum, w) => sum + (w.balance ?? 0), 0);
+  const wallets = useMemo(() => allWallets.filter((w) => !w.isArchived), [allWallets]);
+  const archivedWallets = useMemo(() => allWallets.filter((w) => Boolean(w.isArchived)), [allWallets]);
+  const totalBalance = useMemo(
+    () => wallets.reduce((sum, w) => sum + (w.balance ?? 0), 0),
+    [wallets]
+  );
 
-  const addWallet = useCallback(async (wallet: Omit<Wallet, "id" | "updatedAt">) => {
+  const addWallet = useCallback(async (wallet: WalletCreateInput) => {
     await walletRepository.add(wallet);
   }, []);
 
-  const updateWallet = useCallback(
-    async (id: string, changes: Partial<Omit<Wallet, "id">>) => {
-      await walletRepository.update(id, changes);
-    },
-    []
-  );
+  const updateWallet = useCallback(async (id: string, changes: WalletUpdateInput) => {
+    await walletRepository.update(id, changes);
+  }, []);
 
   const removeWallet = useCallback(async (id: string) => {
-    await walletRepository.remove(id);
+    return walletRepository.removeOrArchive(id);
+  }, []);
+
+  const unarchiveWallet = useCallback(async (id: string) => {
+    await walletRepository.unarchive(id);
   }, []);
 
   return {
     wallets,
+    archivedWallets,
+    allWallets,
     totalBalance,
     incomeTotal,
     expenseTotal,
     addWallet,
     updateWallet,
     removeWallet,
+    unarchiveWallet,
+    reconcileAllWallets,
+    reconcileWalletBalance,
   };
 }

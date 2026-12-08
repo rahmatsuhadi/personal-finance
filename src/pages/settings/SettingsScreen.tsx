@@ -1,26 +1,28 @@
 import { useState, useRef } from "react";
-import { User, Wallet, Plus, Trash2, Pencil } from "lucide-react";
+import { User, Wallet, Plus, Trash2, Pencil, RefreshCw, ArchiveRestore } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { exportDB, importDB } from "dexie-export-import";
 import { toast } from "sonner";
 
 import { useAuth } from "@/hooks/useAuth";
 import { useWallets } from "@/hooks/useWallets";
-import { db, type Wallet as WalletType } from "@/db/db";
+import { type Wallet as WalletType } from "@/db/db";
+import { exportBackupBlob, importBackupFile } from "@/lib/backupService";
+import type { WalletUpdateInput } from "@/lib/validation";
+import { formatIDR } from "@/lib/utils";
 
-import { 
-  ConfirmModal, 
-  BrutalButton, 
+import {
+  ConfirmModal,
+  BrutalButton,
   SmallIconButton,
-  EmptyState
+  EmptyState,
 } from "@/components/atoms";
-import { 
-  WalletCard, 
-  WalletFormModal, 
-  ProfileCard 
+import {
+  WalletCard,
+  WalletFormModal,
+  ProfileCard,
 } from "@/components/molecules";
-import { 
-  DataManagementSection, 
+import {
+  DataManagementSection,
   BackupRestoreSection,
   AiSettingsSection,
 } from "@/components/organisms";
@@ -30,21 +32,30 @@ import { MainPageTemplate } from "@/components/templates";
 
 export function SettingsScreen() {
   const { user, logout } = useAuth();
-  const { wallets, addWallet, updateWallet, removeWallet } = useWallets();
+  const {
+    wallets,
+    archivedWallets,
+    addWallet,
+    updateWallet,
+    removeWallet,
+    unarchiveWallet,
+    reconcileAllWallets,
+  } = useWallets();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingWallet, setEditingWallet] = useState<WalletType | null>(null);
-  
+
   // Confirm modals
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [deletingWallet, setDeletingWallet] = useState<WalletType | null>(null);
   const [importConfirmOpen, setImportConfirmOpen] = useState(false);
-  
+
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [isReconciling, setIsReconciling] = useState(false);
 
   async function handleLogoutConfirm() {
     await logout();
@@ -54,16 +65,51 @@ export function SettingsScreen() {
 
   async function handleDeleteWalletConfirm() {
     if (!deletingWallet?.id) return;
-    await removeWallet(deletingWallet.id);
-    setDeletingWallet(null);
-    toast.success("Dompet berhasil dihapus!");
+    try {
+      const result = await removeWallet(deletingWallet.id);
+      setDeletingWallet(null);
+      if (result.mode === "archived") {
+        toast.info(
+          `Dompet diarsipkan karena memiliki ${result.txCount} riwayat transaksi.`
+        );
+      } else {
+        toast.success("Dompet berhasil dihapus!");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal menghapus dompet.");
+    }
   }
 
-  async function handleUpdateWallet(data: Omit<WalletType, "id" | "updatedAt">) {
+  async function handleUpdateWallet(data: WalletUpdateInput) {
     if (!editingWallet?.id) return;
     await updateWallet(editingWallet.id, data);
     setEditingWallet(null);
-    toast.success("Dompet berhasil diperbarui!");
+  }
+
+  async function handleReconcileAll() {
+    try {
+      setIsReconciling(true);
+      const result = await reconcileAllWallets();
+      if (result.fixed.length === 0) {
+        toast.success(`Semua ${result.checked} dompet sudah sinkron dengan transaksi!`);
+      } else {
+        toast.success(`${result.fixed.length} dompet berhasil disinkronkan ulang.`);
+      }
+    } catch (error) {
+      console.error("Reconcile failed:", error);
+      toast.error("Gagal melakukan rekonsiliasi dompet.");
+    } finally {
+      setIsReconciling(false);
+    }
+  }
+
+  async function handleRestoreWallet(w: WalletType) {
+    try {
+      await unarchiveWallet(w.id);
+      toast.success(`Dompet "${w.name}" dipulihkan!`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Gagal memulihkan dompet.");
+    }
   }
 
   // ── Backup & Restore Logic ──────────────────────────────────────────────────
@@ -71,7 +117,7 @@ export function SettingsScreen() {
   async function handleExport() {
     try {
       setIsExporting(true);
-      const blob = await exportDB(db, { prettyJson: true });
+      const blob = await exportBackupBlob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       const date = new Date().toISOString().split("T")[0];
@@ -104,13 +150,22 @@ export function SettingsScreen() {
     try {
       setIsImporting(true);
       setImportConfirmOpen(false);
-      await db.delete();
-      await importDB(selectedFile);
-      toast.success("Data berhasil diimpor! Aplikasi akan dimuat ulang.");
+      const report = await importBackupFile(selectedFile);
+      const extra =
+        report.repairs.length > 0
+          ? ` (${report.repairs.length} penyesuaian otomatis diterapkan)`
+          : "";
+      toast.success(
+        `Berhasil impor ${report.transactionsCount} transaksi & ${report.walletsCount} dompet${extra}. Aplikasi akan dimuat ulang.`
+      );
       setTimeout(() => window.location.reload(), 1500);
     } catch (error) {
       console.error("Import failed:", error);
-      toast.error("Gagal mengimpor data. Pastikan format file benar.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Gagal mengimpor data. Pastikan format file benar."
+      );
     } finally {
       setIsImporting(false);
       setSelectedFile(null);
@@ -126,26 +181,40 @@ export function SettingsScreen() {
     >
       <div className="flex flex-col gap-0 divide-y-2 divide-brutal-black">
         {/* Profile Card */}
-        <ProfileCard 
-          name={user?.name || "User"} 
-          onLogout={() => setLogoutConfirmOpen(true)} 
+        <ProfileCard
+          name={user?.name || "User"}
+          onLogout={() => setLogoutConfirmOpen(true)}
         />
 
         {/* Wallets Section */}
         <div className="p-4">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between gap-2 mb-3">
             <p className="text-xs font-bold uppercase tracking-wider opacity-60">
               Dompet Saya ({wallets.length})
             </p>
-            <BrutalButton
-              variant="accent"
-              size="sm"
-              onClick={() => setAddModalOpen(true)}
-              className="flex items-center gap-1.5"
-            >
-              <Plus size={13} strokeWidth={2.5} />
-              Tambah
-            </BrutalButton>
+            <div className="flex items-center gap-2">
+              {wallets.length > 0 && (
+                <BrutalButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleReconcileAll}
+                  disabled={isReconciling}
+                  className="flex items-center gap-1"
+                >
+                  <RefreshCw size={12} strokeWidth={2.5} className={isReconciling ? "animate-spin" : ""} />
+                  Sinkron
+                </BrutalButton>
+              )}
+              <BrutalButton
+                variant="accent"
+                size="sm"
+                onClick={() => setAddModalOpen(true)}
+                className="flex items-center gap-1.5"
+              >
+                <Plus size={13} strokeWidth={2.5} />
+                Tambah
+              </BrutalButton>
+            </div>
           </div>
 
           {wallets.length === 0 ? (
@@ -179,10 +248,43 @@ export function SettingsScreen() {
               ))}
             </div>
           )}
+
+          {/* Archived Wallets */}
+          {archivedWallets.length > 0 && (
+            <div className="mt-4 pt-3 border-t-2 border-dashed border-brutal-black/30">
+              <p className="text-[11px] font-bold uppercase tracking-wider opacity-60 mb-2">
+                Arsip Dompet ({archivedWallets.length})
+              </p>
+              <div className="flex flex-col gap-2">
+                {archivedWallets.map((w) => (
+                  <div
+                    key={w.id}
+                    className="flex items-center justify-between border-2 border-brutal-black bg-brutal-white/70 px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-black truncate">{w.name}</p>
+                      <p className="text-[10px] font-bold opacity-60">
+                        Saldo: {formatIDR(w.balance)}
+                      </p>
+                    </div>
+                    <BrutalButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRestoreWallet(w)}
+                      className="flex items-center gap-1"
+                    >
+                      <ArchiveRestore size={12} strokeWidth={2.5} />
+                      Pulihkan
+                    </BrutalButton>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Data Management Section */}
-        <DataManagementSection 
+        <DataManagementSection
           onCategoriesClick={() => navigate("/settings/categories")}
           onBudgetsClick={() => navigate("/settings/budgets")}
         />
@@ -191,13 +293,13 @@ export function SettingsScreen() {
         <AiSettingsSection />
 
         {/* Backup & Restore Section */}
-        <BackupRestoreSection 
+        <BackupRestoreSection
           onExport={handleExport}
           onImport={() => fileInputRef.current?.click()}
           isExporting={isExporting}
           isImporting={isImporting}
         />
-        
+
         <input
           type="file"
           ref={fileInputRef}
@@ -225,9 +327,9 @@ export function SettingsScreen() {
 
       <ConfirmModal
         open={deletingWallet !== null}
-        title="Hapus Dompet"
-        message={`Yakin ingin menghapus dompet "${deletingWallet?.name}"? Transaksi terkait tidak akan terhapus.`}
-        confirmLabel="Ya, Hapus"
+        title="Hapus / Arsipkan Dompet"
+        message={`Jika "${deletingWallet?.name}" memiliki riwayat transaksi, dompet akan diarsipkan agar saldo dan transaksi lama tetap akurat. Jika belum ada transaksi, dompet akan dihapus permanen.`}
+        confirmLabel="Lanjutkan"
         cancelLabel="Batal"
         variant="danger"
         onConfirm={handleDeleteWalletConfirm}
@@ -237,7 +339,7 @@ export function SettingsScreen() {
       <ConfirmModal
         open={importConfirmOpen}
         title="Konfirmasi Impor"
-        message="Mengimpor data akan menghapus semua data lokal saat ini dan menggantinya dengan data dari file backup. Lanjutkan?"
+        message="Mengimpor data akan memvalidasi file backup terlebih dahulu, lalu mengganti data lokal saat ini secara atomik. Lanjutkan?"
         confirmLabel="Ya, Impor"
         cancelLabel="Batal"
         variant="warning"

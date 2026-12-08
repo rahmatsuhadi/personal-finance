@@ -1,4 +1,4 @@
-import { db } from "@/db/db";
+import { db, type Transaction } from "@/db/db";
 
 export interface QueryFinancialDataArgs {
   startDate: string;
@@ -13,23 +13,33 @@ export interface BudgetStatusArgs {
   cycle?: "weekly" | "monthly" | "yearly";
 }
 
+function getTxCategoryLabel(tx: Transaction, catNameById: Map<string, string>): string {
+  if (tx.type === "transfer") return "Transfer";
+  if (!tx.categoryId) return "Tanpa Kategori";
+  return catNameById.get(tx.categoryId) ?? "Tanpa Kategori";
+}
+
 // Eksekusi tool queryFinancialData langsung di lokal IndexedDB / Dexie
 export async function executeQueryFinancialData(args: QueryFinancialDataArgs) {
   const { startDate, endDate, type = "all", category, groupBy = "none" } = args;
 
-  // Filter transaksi berdasarkan range tanggal
-  let txs = await db.transactions
-    .where("date")
-    .between(startDate, endDate, true, true)
-    .toArray();
+  const [rawTxs, categories] = await Promise.all([
+    db.transactions.where("date").between(startDate, endDate, true, true).toArray(),
+    db.categories.toArray(),
+  ]);
 
+  const catNameById = new Map(categories.map((c) => [c.id, c.name]));
+
+  let txs = rawTxs;
   if (type !== "all") {
     txs = txs.filter((t) => t.type === type);
   }
 
   if (category) {
     const cleanCat = category.trim().toLowerCase();
-    txs = txs.filter((t) => t.category?.toLowerCase().includes(cleanCat));
+    txs = txs.filter((t) =>
+      getTxCategoryLabel(t, catNameById).toLowerCase().includes(cleanCat)
+    );
   }
 
   const totalCount = txs.length;
@@ -39,7 +49,7 @@ export async function executeQueryFinancialData(args: QueryFinancialDataArgs) {
   const grouped: Record<string, number> = {};
   if (groupBy === "category") {
     for (const t of txs) {
-      const cat = t.category || "Lainnya";
+      const cat = getTxCategoryLabel(t, catNameById);
       grouped[cat] = (grouped[cat] || 0) + t.amount;
     }
   } else if (groupBy === "month") {
@@ -57,7 +67,7 @@ export async function executeQueryFinancialData(args: QueryFinancialDataArgs) {
       date: t.date,
       desc: t.description,
       amount: t.amount,
-      category: t.category,
+      category: getTxCategoryLabel(t, catNameById),
     }));
 
   return {
@@ -106,11 +116,11 @@ export async function executeGetBudgetStatus(args: BudgetStatusArgs) {
     }
 
     const spent = monthlyExpenses
-      .filter((t) => budgetCatNames.includes(t.category))
+      .filter((t) => t.categoryId && b.categoryIds.includes(t.categoryId))
       .reduce((sum, t) => sum + t.amount, 0);
 
     const remaining = b.amount - spent;
-    const percentage = Math.round((spent / b.amount) * 100);
+    const percentage = b.amount > 0 ? Math.round((spent / b.amount) * 100) : 100;
 
     results.push({
       budgetName: b.name,

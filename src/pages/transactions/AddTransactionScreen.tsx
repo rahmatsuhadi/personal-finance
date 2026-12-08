@@ -162,7 +162,7 @@ export function AddTransactionScreen() {
               options={form.categories.map((c) => {
                 const IconComp = (LucideIcons as any)[c.icon || "Tag"];
                 return {
-                  value: c.name,
+                  value: c.id,
                   label: c.name,
                   prefix: (
                     <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center border-2 border-brutal-black", c.colorClass ? `bg-${c.colorClass}` : "bg-brutal-yellow")}>

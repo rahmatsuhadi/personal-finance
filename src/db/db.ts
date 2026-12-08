@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
+import { migrateDatasetV7ToV8 } from "@/lib/migrationHelpers";
 
 // ─── Base Entity ──────────────────────────────────────────────────────────────
 
@@ -18,7 +19,10 @@ export interface Wallet extends BaseEntity {
   name: string;
   currency: "IDR" | "USD";
   colorClass: string;
+  initialBalance: number;
   balance: number;
+  isArchived?: boolean;
+  lastReconciledAt?: number;
 }
 
 export interface TransactionItem {
@@ -32,7 +36,7 @@ export interface Transaction extends BaseEntity {
   date: string; // ISO date string YYYY-MM-DD
   amount: number;
   description: string;
-  category: string;
+  categoryId?: string; // UUID referencing categories.id (undefined for transfer)
   walletId?: string;
   fromWalletId?: string;
   toWalletId?: string;
@@ -209,6 +213,48 @@ class BrutalistFinanceDB extends Dexie {
         delete b.isDeleted;
       });
     });
+
+    // ── v8: Category UUID relation, wallet initialBalance + archive, ledger sanitize ──
+    this.version(8).stores({
+      wallets: "id, name, currency, isArchived, updatedAt",
+      transactions: "id, type, date, amount, categoryId, walletId, fromWalletId, toWalletId, updatedAt",
+      categories: "id, name, type, updatedAt",
+      budgets: "id, name, *categoryIds, updatedAt",
+    }).upgrade(async tx => {
+      const [wallets, categories, transactions, budgets] = await Promise.all([
+        tx.table("wallets").toArray(),
+        tx.table("categories").toArray(),
+        tx.table("transactions").toArray(),
+        tx.table("budgets").toArray(),
+      ]);
+
+      const migrated = migrateDatasetV7ToV8({
+        wallets,
+        categories,
+        transactions,
+        budgets,
+      });
+
+      await Promise.all([
+        tx.table("categories").clear(),
+        tx.table("wallets").clear(),
+        tx.table("transactions").clear(),
+        tx.table("budgets").clear(),
+      ]);
+
+      if (migrated.categories.length > 0) {
+        await tx.table("categories").bulkAdd(migrated.categories);
+      }
+      if (migrated.wallets.length > 0) {
+        await tx.table("wallets").bulkAdd(migrated.wallets);
+      }
+      if (migrated.transactions.length > 0) {
+        await tx.table("transactions").bulkAdd(migrated.transactions);
+      }
+      if (migrated.budgets.length > 0) {
+        await tx.table("budgets").bulkAdd(migrated.budgets);
+      }
+    });
   }
 }
 
@@ -283,7 +329,9 @@ export async function seedDefaultData() {
       name: "Kas", 
       currency: "IDR", 
       colorClass: "brutal-lime", 
+      initialBalance: 0,
       balance: 0, 
+      isArchived: false,
       updatedAt: now, 
     },
   ]);

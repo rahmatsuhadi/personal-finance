@@ -22,8 +22,18 @@ export function CategoryListScreen() {
 
   async function handleDeleteConfirm() {
     if (deletingCategory?.id) {
-      await removeCategory(deletingCategory.id);
-      toast.success("Kategori berhasil dihapus!");
+      try {
+        const res = await removeCategory(deletingCategory.id);
+        if (res.reassignedCount > 0) {
+          toast.success(
+            `Kategori dihapus. ${res.reassignedCount} transaksi dipindahkan ke "Lainnya".`
+          );
+        } else {
+          toast.success("Kategori berhasil dihapus!");
+        }
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Gagal menghapus kategori.");
+      }
     }
     setDeletingCategory(null);
   }
@@ -152,7 +162,7 @@ export function CategoryListScreen() {
       <ConfirmModal
         open={!!deletingCategory}
         title="Hapus Kategori"
-        message={`Yakin ingin menghapus kategori "${deletingCategory?.name}"? Transaksi lama yang menggunakan kategori ini akan tetap menampilkan namanya, namun tanpa ikon kustom.`}
+        message={`Yakin ingin menghapus kategori "${deletingCategory?.name}"? Transaksi lama yang menggunakan kategori ini akan dipindahkan ke kategori Lainnya.`}
         confirmLabel="Hapus"
         cancelLabel="Batal"
         variant="danger"

@@ -14,9 +14,11 @@ export async function getLowTokenSnapshot(): Promise<LowTokenSnapshot> {
     db.transactions.orderBy("date").reverse().limit(10).toArray(),
   ]);
 
+  const activeWallets = wallets.filter((w) => !w.isArchived);
+
   return {
     currentDate: new Date().toISOString().split("T")[0],
-    wallets: wallets.map((w) => ({ id: w.id, name: w.name, balance: w.balance })),
+    wallets: activeWallets.map((w) => ({ id: w.id, name: w.name, balance: w.balance })),
     categories: categories.map((c) => c.name),
     recentTransactions: recentTransactions.map((t) => ({
       date: t.date,
@@ -32,16 +34,20 @@ export async function getWeeklyExpenseAggregate(): Promise<Record<string, number
   oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
   const limitDateString = oneWeekAgo.toISOString().split("T")[0];
 
-  // Dexie query for transactions in last 7 days of type expense
-  const recentExpenses = await db.transactions
-    .where("date")
-    .aboveOrEqual(limitDateString)
-    .filter((t) => t.type === "expense")
-    .toArray();
+  const [recentExpenses, categories] = await Promise.all([
+    db.transactions
+      .where("date")
+      .aboveOrEqual(limitDateString)
+      .filter((t) => t.type === "expense")
+      .toArray(),
+    db.categories.toArray(),
+  ]);
+
+  const catNameById = new Map(categories.map((c) => [c.id, c.name]));
 
   const aggregate: Record<string, number> = {};
   for (const t of recentExpenses) {
-    const cat = t.category || "Lainnya";
+    const cat = (t.categoryId ? catNameById.get(t.categoryId) : undefined) ?? "Lainnya";
     aggregate[cat] = (aggregate[cat] || 0) + t.amount;
   }
   return aggregate;

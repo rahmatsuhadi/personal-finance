@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { format } from "date-fns";
 import { liveQuery } from "dexie";
 import { db, type Category } from "@/db/db";
 import { useWallets } from "@/hooks/useWallets";
 import { useTransactions } from "@/hooks/useTransactions";
 import { parseCurrency, formatRupiah, formatIDR } from "@/lib/utils";
+import { resolveCategoryId } from "@/lib/migrationHelpers";
 import { toast } from "sonner";
 import { useLocation } from "react-router-dom";
 
@@ -19,31 +20,33 @@ export function useAddTransactionForm() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [scannerOpen, setScannerOpen] = useState(false);
 
+  const pendingCategoryHintRef = useRef<string | null>(null);
+
   // ── Form State ───────────────────────────────────────────────────────────
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
-  const [categoryValue, setCategoryValue] = useState("");
+  const [categoryValue, setCategoryValue] = useState(""); // Category UUID
   const [categoryLabel, setCategoryLabel] = useState("");
-  
+
   const [walletId, setWalletId] = useState("");
   const [walletLabel, setWalletLabel] = useState("");
   const [walletHint, setWalletHint] = useState("");
   const [walletColor, setWalletColor] = useState("");
-  
+
   const [fromWalletId, setFromWalletId] = useState("");
   const [fromWalletLabel, setFromWalletLabel] = useState("");
   const [fromWalletColor, setFromWalletColor] = useState("");
-  
+
   const [toWalletId, setToWalletId] = useState("");
   const [toWalletLabel, setToWalletLabel] = useState("");
   const [toWalletColor, setToWalletColor] = useState("");
-  
+
   const [transferFee, setTransferFee] = useState("");
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
 
   const [useItemDetails, setUseItemDetails] = useState(false);
-  const [items, setItems] = useState<{ name: string, price: string }[]>([]);
+  const [items, setItems] = useState<{ name: string; price: string }[]>([]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
@@ -52,18 +55,22 @@ export function useAddTransactionForm() {
   useEffect(() => {
     if (location.state && location.state.initialTx && wallets.length > 0) {
       const initialTx = location.state.initialTx;
-      const type = initialTx.type || "expense";
+      const type: TxType =
+        initialTx.type === "income" || initialTx.type === "expense" || initialTx.type === "transfer"
+          ? initialTx.type
+          : "expense";
       setActiveType(type);
       if (initialTx.amount) setAmount(formatRupiah(String(initialTx.amount)));
       if (initialTx.description) setDescription(initialTx.description);
-      if (initialTx.category) {
-        setCategoryValue(initialTx.category);
-        setCategoryLabel(initialTx.category);
+      if (initialTx.categoryId || initialTx.category) {
+        pendingCategoryHintRef.current = initialTx.categoryId || initialTx.category;
       }
       if (initialTx.date) setDate(initialTx.date);
-      
+
       if (initialTx.walletName) {
-        const matched = wallets.find(w => w.name.toLowerCase() === initialTx.walletName.toLowerCase());
+        const matched = wallets.find(
+          (w) => w.name.toLowerCase() === String(initialTx.walletName).toLowerCase()
+        );
         if (matched) {
           setWalletId(matched.id);
           setWalletLabel(matched.name);
@@ -71,7 +78,7 @@ export function useAddTransactionForm() {
           setWalletHint(`Saldo: ${formatIDR(matched.balance)}`);
         }
       }
-      
+
       // Bersihkan state history agar tidak mengisi ulang form saat reset/submit
       window.history.replaceState(null, "");
     }
@@ -91,46 +98,40 @@ export function useAddTransactionForm() {
 
   // ── Load categories live ─────────────────────────────────────────────────
   useEffect(() => {
-    const sub = liveQuery(() =>
-      db.categories
-        .where("type")
-        .equals(activeType === "transfer" ? "expense" : activeType)
-        .toArray()
-    ).subscribe({
+    const queryType = activeType === "transfer" ? "expense" : activeType;
+    const sub = liveQuery(() => db.categories.where("type").equals(queryType).toArray()).subscribe({
       next: (data) => {
         setCategories(data);
-        
-        const initialTx = location.state?.initialTx;
-        let matchedName = "";
-        if (initialTx && initialTx.category) {
-          const matched = data.find(
-            c => c.name.toLowerCase() === initialTx.category.toLowerCase()
-          );
+
+        const hint = pendingCategoryHintRef.current;
+        if (hint && activeType !== "transfer") {
+          const resolvedId = resolveCategoryId(hint, activeType, data);
+          const matched = data.find((c) => c.id === resolvedId);
+          pendingCategoryHintRef.current = null;
           if (matched) {
-            matchedName = matched.name;
+            setCategoryValue(matched.id);
+            setCategoryLabel(matched.name);
+            return;
           }
         }
 
-        if (matchedName) {
-          setCategoryValue(matchedName);
-          setCategoryLabel(matchedName);
-        } else {
-          setCategoryValue(current => {
-            const exists = data.some(c => c.name === current);
-            return exists ? current : "";
-          });
-          setCategoryLabel(current => {
-            const exists = data.some(c => c.name === current);
-            return exists ? current : "";
-          });
-        }
+        setCategoryValue((current) => {
+          const matched = data.find((c) => c.id === current);
+          if (matched) {
+            setCategoryLabel(matched.name);
+            return matched.id;
+          }
+          setCategoryLabel("");
+          return "";
+        });
       },
-      error: () => { },
+      error: () => {},
     });
     return () => sub.unsubscribe();
-  }, [activeType, location.state]);
+  }, [activeType]);
 
   const handleTypeChange = (type: TxType) => {
+    pendingCategoryHintRef.current = null;
     setActiveType(type);
     setAmount("");
     setDescription("");
@@ -153,26 +154,38 @@ export function useAddTransactionForm() {
     setErrors({});
   };
 
-  const handleScanResult = (data: any) => {
+  const handleScanResult = async (data: any) => {
     const rawType = (data.type || "expense").toLowerCase();
-    const type = ["income", "expense", "transfer"].includes(rawType) 
-      ? rawType as TxType 
+    const type: TxType = ["income", "expense", "transfer"].includes(rawType)
+      ? (rawType as TxType)
       : "expense";
 
     setActiveType(type);
     if (data.amount) setAmount(formatRupiah(data.amount));
     setDescription(data.description || "");
-    if (data.category) {
-      setCategoryValue(data.category);
-      setCategoryLabel(data.category);
-    }
     if (data.date) setDate(data.date);
-    if (data.useItemDetails) {
+
+    if (type !== "transfer" && (data.categoryId || data.category)) {
+      const hint = data.categoryId || data.category;
+      const catsForType = await db.categories.where("type").equals(type).toArray();
+      const resolvedId = resolveCategoryId(hint, type, catsForType);
+      const matched = catsForType.find((c) => c.id === resolvedId);
+      if (matched) {
+        setCategoryValue(matched.id);
+        setCategoryLabel(matched.name);
+      } else {
+        pendingCategoryHintRef.current = hint;
+      }
+    }
+
+    if (data.useItemDetails && type === "expense") {
       setUseItemDetails(true);
-      setItems((data.items || []).map((item: any) => ({
-        name: item.name,
-        price: formatRupiah(item.price)
-      })));
+      setItems(
+        (data.items || []).map((item: any) => ({
+          name: item.name,
+          price: formatRupiah(item.price),
+        }))
+      );
     } else {
       setUseItemDetails(false);
       setItems([]);
@@ -192,13 +205,16 @@ export function useAddTransactionForm() {
       if (!categoryValue) errs.category = "Pilih kategori.";
       if (!walletId) errs.walletId = "Pilih dompet.";
     } else {
-      if (fromWalletId && toWalletId && fromWalletId === toWalletId)
+      if (!fromWalletId) errs.fromWalletId = "Pilih dompet asal.";
+      if (!toWalletId) errs.toWalletId = "Pilih dompet tujuan.";
+      if (fromWalletId && toWalletId && fromWalletId === toWalletId) {
         errs.toWalletId = "Dompet asal dan tujuan tidak boleh sama.";
+      }
     }
 
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
-      return;
+      return false;
     }
 
     setErrors({});
@@ -211,9 +227,8 @@ export function useAddTransactionForm() {
           date,
           amount: amountNum,
           description: description.trim(),
-          category: "Transfer",
-          fromWalletId: fromWalletId || undefined,
-          toWalletId: toWalletId || undefined,
+          fromWalletId,
+          toWalletId,
           transferFee: parseCurrency(transferFee),
           notes: notes.trim() || undefined,
         });
@@ -223,23 +238,26 @@ export function useAddTransactionForm() {
           date,
           amount: amountNum,
           description: description.trim(),
-          category: categoryValue,
-          walletId: walletId || undefined,
+          categoryId: categoryValue,
+          walletId,
           notes: notes.trim() || undefined,
-          items: useItemDetails && items.length > 0
-            ? items.map(i => ({ name: i.name.trim() || "Item", price: parseCurrency(i.price) }))
-            : undefined,
+          items:
+            activeType === "expense" && useItemDetails && items.length > 0
+              ? items.map((i) => ({
+                  name: i.name.trim() || "Item",
+                  price: parseCurrency(i.price),
+                }))
+              : undefined,
         });
       }
 
-      // Reset form
       handleTypeChange(activeType);
       setDate(format(new Date(), "yyyy-MM-dd"));
       toast.success("Transaksi berhasil disimpan!");
       return true;
     } catch (e) {
       console.error("[AddTransaction]", e);
-      toast.error("Gagal menyimpan transaksi.");
+      toast.error(e instanceof Error ? e.message : "Gagal menyimpan transaksi.");
       return false;
     } finally {
       setIsLoading(false);

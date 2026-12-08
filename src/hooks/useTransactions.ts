@@ -32,42 +32,6 @@ export function groupTransactionsByDate(
     .map(([date, items]) => ({ label: getDateLabel(date), date, items }));
 }
 
-// ─── Balance helpers ──────────────────────────────────────────────────────────
-
-/** Apply balance changes for a transaction being ADDED */
-export async function applyBalanceAdd(tx: Omit<Transaction, "id" | "updatedAt">) {
-  if (tx.type === "income" && tx.walletId) {
-    const w = await db.wallets.get(tx.walletId);
-    if (w) await db.wallets.update(tx.walletId, { balance: (w.balance ?? 0) + tx.amount });
-  } else if (tx.type === "expense" && tx.walletId) {
-    const w = await db.wallets.get(tx.walletId);
-    if (w) await db.wallets.update(tx.walletId, { balance: (w.balance ?? 0) - tx.amount });
-  } else if (tx.type === "transfer" && tx.fromWalletId && tx.toWalletId) {
-    const fee = tx.transferFee ?? 0;
-    const from = await db.wallets.get(tx.fromWalletId);
-    const to = await db.wallets.get(tx.toWalletId);
-    if (from) await db.wallets.update(tx.fromWalletId, { balance: (from.balance ?? 0) - tx.amount - fee });
-    if (to) await db.wallets.update(tx.toWalletId, { balance: (to.balance ?? 0) + tx.amount });
-  }
-}
-
-/** Reverse balance changes for a transaction being REMOVED */
-async function reverseBalance(tx: Transaction) {
-  if (tx.type === "income" && tx.walletId) {
-    const w = await db.wallets.get(tx.walletId);
-    if (w) await db.wallets.update(tx.walletId, { balance: (w.balance ?? 0) - tx.amount });
-  } else if (tx.type === "expense" && tx.walletId) {
-    const w = await db.wallets.get(tx.walletId);
-    if (w) await db.wallets.update(tx.walletId, { balance: (w.balance ?? 0) + tx.amount });
-  } else if (tx.type === "transfer" && tx.fromWalletId && tx.toWalletId) {
-    const fee = tx.transferFee ?? 0;
-    const from = await db.wallets.get(tx.fromWalletId);
-    const to = await db.wallets.get(tx.toWalletId);
-    if (from) await db.wallets.update(tx.fromWalletId, { balance: (from.balance ?? 0) + tx.amount + fee });
-    if (to) await db.wallets.update(tx.toWalletId, { balance: (to.balance ?? 0) - tx.amount });
-  }
-}
-
 // ─── useTransactions Hook ─────────────────────────────────────────────────────
 
 export function useTransactions(
@@ -116,37 +80,18 @@ export function useTransactions(
 
   const grouped = groupTransactionsByDate(transactions);
 
-  // ── Add ────────────────────────────────────────────────────────────────────
   const addTransaction = useCallback(async (tx: Omit<Transaction, "id" | "updatedAt">) => {
-    const id = await transactionRepository.add(tx);
-    await applyBalanceAdd(tx);
-    return id;
+    return transactionRepository.add(tx);
   }, []);
 
-  // ── Update ─────────────────────────────────────────────────────────────────
-  // Strategy: reverse old balance, apply new balance, then update record
   const updateTransaction = useCallback(
     async (id: string, newData: Omit<Transaction, "id" | "updatedAt">) => {
-      const old = await db.transactions.get(id);
-      if (old) {
-        // 1. Reverse old balance effect
-        await reverseBalance(old);
-      }
-      // 2. Persist new data
       await transactionRepository.update(id, newData);
-      // 3. Apply new balance effect
-      await applyBalanceAdd(newData);
     },
     []
   );
 
-  // ── Remove ─────────────────────────────────────────────────────────────────
-  // Reverse balance before soft-deleting
   const removeTransaction = useCallback(async (id: string) => {
-    const tx = await db.transactions.get(id);
-    if (tx) {
-      await reverseBalance(tx);
-    }
     await transactionRepository.remove(id);
   }, []);
 
@@ -166,8 +111,7 @@ export function useAllTransactions() {
 
   useEffect(() => {
     const sub = liveQuery(() =>
-      db.transactions.toArray()
-        .then(txs => txs.sort((a, b) => b.date.localeCompare(a.date)))
+      db.transactions.toArray().then((txs) => txs.sort((a, b) => b.date.localeCompare(a.date)))
     ).subscribe({
       next: (data) => setTransactions(data),
       error: (e) => console.error("[useAllTransactions]", e),

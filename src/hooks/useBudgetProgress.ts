@@ -63,12 +63,10 @@ export function useBudgetProgress() {
         const startStr = startDate.toISOString().split("T")[0];
         const endStr = endDate.toISOString().split("T")[0];
 
-        const categoryNames = categories.map(c => c.name);
-
-        // Fetch transactions for these categories
+        // Fetch transactions for these category IDs
         const txs = await db.transactions
-          .where("category")
-          .anyOf(categoryNames)
+          .where("categoryId")
+          .anyOf(catIds)
           .toArray();
 
         // Filter by date range and expense type

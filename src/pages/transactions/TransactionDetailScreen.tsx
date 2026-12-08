@@ -6,6 +6,7 @@ import { cn, formatIDR } from "@/lib/utils";
 import { db, type Transaction } from "@/db/db";
 import { useWallets } from "@/hooks/useWallets";
 import { useTransactions } from "@/hooks/useTransactions";
+import { useCategories } from "@/hooks/useCategories";
 import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import { Pencil, Trash2 } from "lucide-react";
@@ -56,8 +57,9 @@ const TYPE_META = {
 export function TransactionDetailScreen() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { wallets } = useWallets();
+  const { allWallets } = useWallets();
   const { removeTransaction } = useTransactions();
+  const { getCategoryName } = useCategories();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [transaction, setTransaction] = useState<Transaction | null>(null);
 
@@ -82,7 +84,9 @@ export function TransactionDetailScreen() {
 
   function getWalletName(wid?: string): string {
     if (!wid) return "—";
-    return wallets.find((w) => w.id === wid)?.name ?? `Dompet`;
+    const found = allWallets.find((w) => w.id === wid);
+    if (!found) return "Dompet Terhapus";
+    return found.isArchived ? `${found.name} (Arsip)` : found.name;
   }
 
   function handleEdit() {
@@ -149,7 +153,7 @@ export function TransactionDetailScreen() {
         <div className="border-2 border-brutal-black bg-brutal-white shadow-brutal-md px-4 mb-4">
           <DetailRow label="Deskripsi" value={transaction.description || "—"} />
           <DetailRow label="Tanggal" value={formatDate(transaction.date)} />
-          <DetailRow label="Kategori" value={transaction.category} />
+          <DetailRow label="Kategori" value={getCategoryName(transaction.categoryId, transaction.type)} />
           {transaction.type !== "transfer" && (
             <DetailRow label="Dompet" value={getWalletName(transaction.walletId)} />
           )}

@@ -1,4 +1,4 @@
-import { type Transaction } from "@/db/db";
+import { type Category, type Transaction } from "@/db/db";
 import { type FilterPeriod, type FilterType } from "@/hooks/useTransactions";
 import { TransactionGroup } from "@/components/molecules";
 import { EmptyState } from "@/components/atoms";
@@ -7,6 +7,7 @@ export interface TransactionHistorySectionProps {
   grouped: Array<{ date: string; label: string; items: Transaction[] }>;
   filterPeriod: FilterPeriod;
   filterType: FilterType;
+  categoryMap?: Map<string, Category>;
   onTransactionClick: (tx: Transaction) => void;
 }
 
@@ -14,6 +15,7 @@ export function TransactionHistorySection({
   grouped,
   filterPeriod,
   filterType,
+  categoryMap,
   onTransactionClick,
 }: TransactionHistorySectionProps) {
   return (
@@ -48,6 +50,7 @@ export function TransactionHistorySection({
               key={group.date}
               label={group.label}
               items={group.items}
+              categoryMap={categoryMap}
               onItemClick={onTransactionClick}
             />
           ))}

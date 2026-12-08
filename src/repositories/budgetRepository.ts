@@ -1,4 +1,8 @@
 import { db, type Budget } from "@/db/db";
+import {
+  sanitizeBudgetCreateInput,
+  sanitizeBudgetUpdateInput,
+} from "@/lib/validation";
 
 export const budgetRepository = {
   /**
@@ -13,19 +17,21 @@ export const budgetRepository = {
   },
 
   async getBudgetByName(name: string): Promise<Budget | undefined> {
-    return db.budgets.filter(b => b.name === name).first();
+    const target = name.trim().toLowerCase();
+    return db.budgets.filter((b) => b.name.trim().toLowerCase() === target).first();
   },
 
   /**
-   * Add a new budget with UUID
+   * Add a new budget with UUID after validation
    */
-  async addBudget(budget: Omit<Budget, "id" | "updatedAt">) {
-    const existing = await this.getBudgetByName(budget.name);
+  async addBudget(budget: Omit<Budget, "id" | "updatedAt">): Promise<string> {
+    const clean = sanitizeBudgetCreateInput(budget);
+    const existing = await this.getBudgetByName(clean.name);
     if (existing) {
       throw new Error("Anggaran dengan nama ini sudah ada.");
     }
     const newBudget: Budget = {
-      ...budget,
+      ...clean,
       id: crypto.randomUUID(),
       updatedAt: Date.now(),
     };
@@ -34,11 +40,24 @@ export const budgetRepository = {
   },
 
   /**
-   * Update a budget
+   * Update a budget after validation
    */
-  async updateBudget(id: string, data: Partial<Omit<Budget, "id">>): Promise<number> {
+  async updateBudget(
+    id: string,
+    data: Partial<Omit<Budget, "id" | "updatedAt">>
+  ): Promise<number> {
+    const clean = sanitizeBudgetUpdateInput(data);
+    if (clean.name) {
+      const target = clean.name.trim().toLowerCase();
+      const dup = await db.budgets
+        .filter((b) => b.id !== id && b.name.trim().toLowerCase() === target)
+        .first();
+      if (dup) {
+        throw new Error("Anggaran dengan nama ini sudah ada.");
+      }
+    }
     return db.budgets.update(id, {
-      ...data,
+      ...clean,
       updatedAt: Date.now(),
     });
   },

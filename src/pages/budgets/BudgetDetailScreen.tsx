@@ -34,11 +34,11 @@ export function BudgetDetailScreen() {
     // Fetch past 5 periods as historical trend
     const subHistory = liveQuery(async () => {
       const results = [];
-      const categoryNames = progress.categories.map(c => c.name);
+      const catIds = progress.categories.map(c => c.id);
 
       const txs = await db.transactions
-        .where("category")
-        .anyOf(categoryNames)
+        .where("categoryId")
+        .anyOf(catIds)
         .toArray();
 
       for (let i = 4; i >= 0; i--) {
@@ -103,11 +103,11 @@ export function BudgetDetailScreen() {
       const startStr = format(startDate, "yyyy-MM-dd");
       const endStr = format(endDate, "yyyy-MM-dd");
 
-      const categoryNames = progress.categories.map(c => c.name);
+      const catIds = progress.categories.map(c => c.id);
 
       const txs = await db.transactions
-        .where("category")
-        .anyOf(categoryNames)
+        .where("categoryId")
+        .anyOf(catIds)
         .toArray();
 
       return txs
@@ -214,7 +214,8 @@ export function BudgetDetailScreen() {
           ) : (
             <div className="flex flex-col border-2 border-brutal-black divide-y-2 divide-brutal-black bg-brutal-white shadow-brutal-md">
               {currentTransactions.map((tx) => {
-                const categoryMatch = progress.categories.find(c => c.name === tx.category);
+                const categoryMatch = progress.categories.find(c => c.id === tx.categoryId);
+                const categoryName = categoryMatch?.name || "Tanpa Kategori";
                 const IconComp = categoryMatch?.icon ? (LucideIcons as any)[categoryMatch.icon] : LucideIcons.Tag;
 
                 return (
@@ -234,11 +235,11 @@ export function BudgetDetailScreen() {
 
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold truncate">
-                        {tx.description || tx.category}
+                        {tx.description || categoryName}
                       </p>
                       <p className="text-[10px] font-bold text-brutal-black/60 truncate uppercase">
                         {format(new Date(tx.date), "dd MMM yyyy", { locale: idLocale })}
-                        {tx.description && ` • ${tx.category}`}
+                        {tx.description && ` • ${categoryName}`}
                       </p>
                     </div>
 

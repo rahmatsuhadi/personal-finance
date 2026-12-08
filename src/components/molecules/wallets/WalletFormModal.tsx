@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { BrutalButton } from "@/components/atoms/BrutalButton";
 import { BrutalInput } from "@/components/atoms/BrutalInput";
-import { cn, formatRupiah, parseCurrency } from "@/lib/utils";
+import { cn, formatIDR, formatSignedRupiah, parseSignedCurrency } from "@/lib/utils";
 import { X } from "lucide-react";
 import type { Wallet } from "@/db/db";
+import type { WalletCreateInput, WalletUpdateInput } from "@/lib/validation";
 import { toast } from "sonner";
 
 // ─── Color Options ─────────────────────────────────────────────────────────────
@@ -25,7 +26,7 @@ const COLOR_OPTIONS: { label: string; value: string; bg: string }[] = [
 interface WalletFormModalProps {
   open: boolean;
   onClose: () => void;
-  onSave: (wallet: Omit<Wallet, "id" | "updatedAt">) => Promise<void>;
+  onSave: (wallet: WalletCreateInput & WalletUpdateInput) => Promise<void>;
   /** Pre-fill for edit mode */
   initialData?: Wallet;
   mode?: "add" | "edit";
@@ -46,7 +47,7 @@ export function WalletFormModal({
     initialData?.colorClass ?? "brutal-lime"
   );
   const [balance, setBalance] = useState(
-    initialData?.balance != null ? formatRupiah(Number(initialData.balance)) : ""
+    initialData?.balance != null ? formatSignedRupiah(Number(initialData.balance)) : ""
   );
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -55,7 +56,9 @@ export function WalletFormModal({
     setName(initialData?.name ?? "");
     setCurrency(initialData?.currency ?? "IDR");
     setColorClass(initialData?.colorClass ?? "brutal-lime");
-    setBalance(initialData?.balance != null ? formatRupiah(Number(initialData.balance)) : "");
+    setBalance(
+      initialData?.balance != null ? formatSignedRupiah(Number(initialData.balance)) : ""
+    );
     setErrors({});
   }
 
@@ -64,6 +67,7 @@ export function WalletFormModal({
     if (open) {
       reset();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialData]);
 
   function handleClose() {
@@ -71,22 +75,47 @@ export function WalletFormModal({
     onClose();
   }
 
+  const parsedBalance = parseSignedCurrency(balance);
+  const hasBalanceDiff =
+    mode === "edit" &&
+    initialData != null &&
+    parsedBalance !== (initialData.balance ?? 0);
+  const balanceDiff =
+    mode === "edit" && initialData != null
+      ? parsedBalance - (initialData.balance ?? 0)
+      : 0;
+
   async function handleSave() {
     const errs: Record<string, string> = {};
     if (!name.trim()) errs.name = "Nama dompet wajib diisi.";
-    const balanceNum = parseCurrency(balance);
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       return;
     }
     setIsLoading(true);
     try {
-      await onSave({ name: name.trim(), currency, colorClass, balance: balanceNum });
-      toast.success(mode === "edit" ? "Dompet berhasil diperbarui!" : "Dompet berhasil ditambahkan!");
+      if (mode === "edit") {
+        await onSave({
+          name: name.trim(),
+          currency,
+          colorClass,
+          ...(hasBalanceDiff ? { targetBalance: parsedBalance } : {}),
+        });
+      } else {
+        await onSave({
+          name: name.trim(),
+          currency,
+          colorClass,
+          initialBalance: parsedBalance,
+        });
+      }
+      toast.success(
+        mode === "edit" ? "Dompet berhasil diperbarui!" : "Dompet berhasil ditambahkan!"
+      );
       onClose();
     } catch (e) {
       console.error(e);
-      toast.error("Gagal menyimpan dompet.");
+      toast.error(e instanceof Error ? e.message : "Gagal menyimpan dompet.");
     } finally {
       setIsLoading(false);
     }
@@ -131,36 +160,39 @@ export function WalletFormModal({
             error={errors.name}
           />
 
-          <BrutalInput
-            id="wallet-balance"
-            label={mode === "edit" ? "Saldo Saat Ini" : "Saldo Awal"}
-            placeholder="0"
-            type="text"
-            inputMode="numeric"
-            value={balance}
-            onChange={(e) => setBalance(formatRupiah(e.target.value))}
-          />
-
-          {/* Currency */}
-          {/* <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider">Mata Uang</label>
-            <div className="flex gap-2">
-              {(["IDR", "USD"] as const).map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setCurrency(c)}
-                  className={cn(
-                    "flex-1 border-2 border-brutal-black py-2.5 text-sm font-black uppercase brutal-press",
-                    currency === c
-                      ? "bg-brutal-black text-brutal-lime shadow-brutal-sm"
-                      : "bg-brutal-white text-brutal-black shadow-brutal-sm"
-                  )}
-                >
-                  {c}
-                </button>
-              ))}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <label htmlFor="wallet-balance" className="text-xs font-bold uppercase tracking-wider">
+                {mode === "edit" ? "Saldo Riil (Rekonsiliasi)" : "Saldo Awal"}
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = balance.trim().startsWith("-")
+                    ? balance.trim().slice(1)
+                    : `-${balance.trim()}`;
+                  setBalance(formatSignedRupiah(next));
+                }}
+                className="border-2 border-brutal-black bg-brutal-white px-2 py-0.5 text-[10px] font-black uppercase brutal-press"
+              >
+                +/-
+              </button>
             </div>
-          </div> */}
+            <BrutalInput
+              id="wallet-balance"
+              placeholder="0"
+              type="text"
+              inputMode="text"
+              value={balance}
+              onChange={(e) => setBalance(formatSignedRupiah(e.target.value))}
+            />
+            {hasBalanceDiff && (
+              <p className="text-[11px] font-bold text-brutal-black/70">
+                Penyesuaian saldo awal: {balanceDiff > 0 ? "+" : ""}
+                {formatIDR(balanceDiff)}
+              </p>
+            )}
+          </div>
 
           {/* Color */}
           <div className="flex flex-col gap-2">
