@@ -74,29 +74,33 @@ export function useEditTransactionForm() {
 
   // Load transaction
   useEffect(() => {
-    if (id) {
-      db.transactions.get(id).then((tx) => {
-        if (tx) {
-          setTransaction(tx);
-          setActiveType(tx.type);
-          setAmount(tx.amount > 0 ? formatRupiah(String(tx.amount)) : "");
-          setDescription(tx.description);
-          setCategoryValue(tx.categoryId ?? "");
-          setWalletId(tx.walletId ?? "");
-          setFromWalletId(tx.fromWalletId ?? "");
-          setToWalletId(tx.toWalletId ?? "");
-          setTransferFee(tx.transferFee ? formatRupiah(String(tx.transferFee)) : "");
-          setNotes(tx.notes ?? "");
-          setDate(tx.date);
-          if (tx.items && tx.items.length > 0) {
-            setUseItemDetails(true);
-            setItems(tx.items.map((i) => ({ name: i.name, price: formatRupiah(String(i.price)) })));
-          }
-        } else {
-          navigate(-1);
+    if (!id) return;
+    let cancelled = false;
+    db.transactions.get(id).then((tx) => {
+      if (cancelled) return;
+      if (tx) {
+        setTransaction(tx);
+        setActiveType(tx.type);
+        setAmount(tx.amount > 0 ? formatRupiah(String(tx.amount)) : "");
+        setDescription(tx.description);
+        setCategoryValue(tx.categoryId ?? "");
+        setWalletId(tx.walletId ?? "");
+        setFromWalletId(tx.fromWalletId ?? "");
+        setToWalletId(tx.toWalletId ?? "");
+        setTransferFee(tx.transferFee ? formatRupiah(String(tx.transferFee)) : "");
+        setNotes(tx.notes ?? "");
+        setDate(tx.date);
+        if (tx.items && tx.items.length > 0) {
+          setUseItemDetails(true);
+          setItems(tx.items.map((i) => ({ name: i.name, price: formatRupiah(String(i.price)) })));
         }
-      });
-    }
+      } else {
+        navigate(-1);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [id, navigate]);
 
   // Pre-fill wallet labels from allWallets (including archived wallets for historical transactions)
@@ -122,6 +126,7 @@ export function useEditTransactionForm() {
 
   // Load categories
   useEffect(() => {
+    let active = true;
     const sub = liveQuery(() =>
       db.categories
         .where("type")
@@ -129,21 +134,21 @@ export function useEditTransactionForm() {
         .toArray()
     ).subscribe({
       next: (data) => {
+        if (!active) return;
         setCategories(data);
-        setCategoryValue((currentId) => {
-          const matched = data.find((c) => c.id === currentId);
-          if (matched) {
-            setCategoryLabel(matched.name);
-            return matched.id;
-          }
-          setCategoryLabel("");
-          return "";
-        });
       },
       error: () => {},
     });
-    return () => sub.unsubscribe();
+    return () => {
+      active = false;
+      sub.unsubscribe();
+    };
   }, [activeType]);
+
+  const matchedCategory = categoryValue
+    ? categories.find((c) => String(c.id) === String(categoryValue))
+    : undefined;
+  const resolvedCategoryLabel = matchedCategory?.name ?? (categoryValue ? categoryLabel : "");
 
   const handleTypeChange = (nextType: TxType) => {
     if (nextType === activeType) return;
@@ -175,7 +180,7 @@ export function useEditTransactionForm() {
     if (!date) errs.date = "Tanggal wajib diisi.";
 
     if (activeType !== "transfer") {
-      if (!categoryValue) errs.category = "Pilih kategori.";
+      if (!categoryValue || !matchedCategory) errs.category = "Pilih kategori.";
       if (!walletId) errs.walletId = "Pilih dompet.";
     } else {
       if (!fromWalletId) errs.fromWalletId = "Pilih dompet asal.";
@@ -245,7 +250,7 @@ export function useEditTransactionForm() {
     description,
     setDescription,
     categoryValue,
-    categoryLabel,
+    categoryLabel: resolvedCategoryLabel,
     setCategoryValue,
     setCategoryLabel,
     walletId,
