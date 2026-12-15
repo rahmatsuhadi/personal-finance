@@ -177,7 +177,7 @@ export function ScannerOverlay({ onClose, onResult, localCategories }: ScannerOv
   }
 
   return (
-    <div className="fixed inset-0 z-[100] bg-brutal-black flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-[100] mx-auto w-full max-w-[430px] bg-ink-primary flex flex-col overflow-hidden">
       <input
         ref={fileInputRef}
         type="file"
@@ -187,13 +187,15 @@ export function ScannerOverlay({ onClose, onResult, localCategories }: ScannerOv
       />
 
       {/* ── Top Bar ── */}
-      <div className="flex items-center justify-between px-6 py-4 z-10 bg-brutal-black border-b-4 border-white">
-        <span className="text-white font-black uppercase tracking-wider text-sm">Pindai Nota Struk</span>
+      <div className="flex items-center justify-between px-4 py-3.5 z-10 bg-ink-primary border-b-[1.5px] border-white/20">
+        <span className="font-display text-white font-bold tracking-tight text-base">Pindai Nota Struk</span>
         <button
+          type="button"
           onClick={onClose}
-          className="h-10 w-10 flex items-center justify-center border-2 border-white bg-brutal-black text-white brutal-press shadow-[2px_2px_0px_#fff]"
+          aria-label="Tutup scanner"
+          className="h-9 w-9 rounded-[6px] flex items-center justify-center border-[1.5px] border-white bg-ink-primary text-white cursor-pointer active:scale-95"
         >
-          <X size={20} strokeWidth={2.5} />
+          <X size={18} strokeWidth={2.5} />
         </button>
       </div>
 
@@ -201,14 +203,14 @@ export function ScannerOverlay({ onClose, onResult, localCategories }: ScannerOv
       <div className="relative flex-1 flex items-center justify-center bg-black overflow-hidden">
         {hasError ? (
           <div className="text-center px-8">
-            <div className="inline-flex p-4 border-2 border-white bg-brutal-rose mb-4">
+            <div className="inline-flex p-4 rounded-[8px] border-[1.5px] border-white bg-sem-expense mb-4">
               <Camera size={32} className="text-white" />
             </div>
-            <p className="text-white font-black uppercase tracking-wider text-sm">
+            <p className="text-white font-bold text-sm">
               Kamera Tidak Tersedia
             </p>
             <BrutalButton
-              variant="accent"
+              variant="primary"
               size="sm"
               className="mt-4"
               onClick={() => window.location.reload()}
@@ -228,7 +230,7 @@ export function ScannerOverlay({ onClose, onResult, localCategories }: ScannerOv
 
             {/* Guide Frame */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none p-10">
-              <div className="w-full aspect-[3/4] border-4 border-brutal-lime relative shadow-[0_0_20px_rgba(200,241,53,0.2)]">
+              <div className="w-full aspect-[3/4] rounded-[8px] border-2 border-brand-lime relative">
                 {/* Corners */}
                 <div className="absolute -top-3 -left-3 w-6 h-6 border-t-4 border-l-4 border-white" />
                 <div className="absolute -top-3 -right-3 w-6 h-6 border-t-4 border-r-4 border-white" />
@@ -246,8 +248,8 @@ export function ScannerOverlay({ onClose, onResult, localCategories }: ScannerOv
             {/* Processing Overlay (Solid Black - No Video Bleeding) */}
             {isProcessing && (
               <div className="absolute inset-0 bg-black flex flex-col items-center justify-center z-20">
-                <RefreshCw size={48} className="text-brutal-lime animate-spin mb-4" strokeWidth={3} />
-                <p className="text-white font-black uppercase tracking-[0.2em] text-sm animate-pulse">
+                <RefreshCw size={48} className="text-brand-lime animate-spin mb-4" strokeWidth={2.5} />
+                <p className="text-white font-bold uppercase tracking-[0.16em] text-xs animate-pulse">
                   Menganalisis...
                 </p>
               </div>
@@ -257,8 +259,8 @@ export function ScannerOverlay({ onClose, onResult, localCategories }: ScannerOv
       </div>
 
       {/* ── Bottom Bar ── */}
-      <div className="px-6 py-8 bg-brutal-black border-t-4 border-white flex flex-col items-center gap-6">
-        <p className="text-white/80 text-xs font-black uppercase tracking-widest text-center">
+      <div className="px-6 py-6 pb-[calc(var(--safe-bottom)+24px)] bg-ink-primary border-t-[1.5px] border-white/20 flex flex-col items-center gap-5">
+        <p className="text-white/80 text-xs font-bold tracking-wide text-center">
           Posisikan Nota di bingkai atau unggah foto
         </p>
 
@@ -269,9 +271,9 @@ export function ScannerOverlay({ onClose, onResult, localCategories }: ScannerOv
             onClick={() => fileInputRef.current?.click()}
             disabled={isProcessing}
             title="Unggah dari Galeri"
-            className="h-14 w-14 rounded-full border-2 border-white bg-brutal-black flex items-center justify-center text-white brutal-press shadow-[2px_2px_0px_#fff] disabled:opacity-50"
+            className="h-12 w-12 rounded-full border-[1.5px] border-white bg-ink-primary flex items-center justify-center text-white cursor-pointer active:scale-95 disabled:opacity-50"
           >
-            <ImageIcon size={24} strokeWidth={2.5} />
+            <ImageIcon size={20} strokeWidth={2.5} />
           </button>
 
           {/* Tombol Shutter Kamera */}
@@ -279,18 +281,19 @@ export function ScannerOverlay({ onClose, onResult, localCategories }: ScannerOv
             type="button"
             onClick={handleCapture}
             disabled={isProcessing || hasError}
+            aria-label="Ambil foto nota"
             className={cn(
-              "h-20 w-20 rounded-full border-4 border-white flex items-center justify-center p-1",
-              "transition-transform active:scale-95 disabled:opacity-50"
+              "h-20 w-20 rounded-full border-[3px] border-white flex items-center justify-center p-1",
+              "cursor-pointer transition-transform active:scale-95 disabled:opacity-50"
             )}
           >
-            <div className="w-full h-full rounded-full bg-brutal-lime border-4 border-brutal-black flex items-center justify-center shadow-[4px_4px_0px_#fff]">
-              <Camera size={32} strokeWidth={2.5} className="text-brutal-black" />
+            <div className="w-full h-full rounded-full bg-brand-lime border-2 border-ink-primary flex items-center justify-center text-ink-primary">
+              <Camera size={28} strokeWidth={2.5} />
             </div>
           </button>
 
           {/* Penyeimbang tata letak */}
-          <div className="w-14" />
+          <div className="w-12" />
         </div>
       </div>
     </div>

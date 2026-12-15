@@ -17,6 +17,8 @@ export function ItemDetails({
   return (
     <div className="flex flex-col gap-3">
       <button
+        type="button"
+        aria-pressed={useItemDetails}
         onClick={() => {
           const nextVal = !useItemDetails;
           onUseItemDetailsChange(nextVal);
@@ -24,28 +26,28 @@ export function ItemDetails({
             onItemsChange([{ name: "", price: "" }]);
           }
         }}
-        className="flex items-center gap-3 self-start brutal-press"
+        className="flex items-center gap-3 self-start cursor-pointer"
       >
         <div
           className={cn(
-            "w-10 h-6 border-2 border-brutal-black relative transition-colors duration-200",
-            useItemDetails ? "bg-brutal-lime" : "bg-brutal-white"
+            "w-10 h-6 rounded-full border-[1.5px] border-ink-primary relative transition-colors",
+            useItemDetails ? "bg-brand-lime" : "bg-surface-card"
           )}
         >
           <div
             className={cn(
-              "absolute top-0.5 bottom-0.5 w-4 border-2 border-brutal-black bg-brutal-white transition-all duration-200",
-              useItemDetails ? "left-4" : "left-0.5"
+              "absolute top-0.5 bottom-0.5 w-4 rounded-full border-[1.5px] border-ink-primary bg-surface-card transition-all",
+              useItemDetails ? "left-[19px]" : "left-0.5"
             )}
           />
         </div>
-        <span className="text-xs font-bold uppercase tracking-wider text-brutal-black">
+        <span className="text-xs font-bold uppercase tracking-[0.04em] text-ink-primary">
           Gunakan Detail Barang
         </span>
       </button>
 
       {useItemDetails && (
-        <div className="flex flex-col gap-3 pl-4 border-l-4 border-brutal-black mt-2">
+        <div className="flex flex-col gap-3 pl-3.5 border-l-2 border-ink-primary mt-1">
           {items.map((item, idx) => (
             <div key={idx} className="flex gap-2 items-start">
               <div className="flex-1 flex flex-col gap-2">
@@ -58,10 +60,10 @@ export function ItemDetails({
                     newItems[idx].name = e.target.value;
                     onItemsChange(newItems);
                   }}
-                  className="w-full border-2 border-brutal-black bg-brutal-white px-3 py-2 text-xs font-bold shadow-[2px_2px_0px_rgba(0,0,0,1)] outline-none focus:shadow-none focus:translate-x-[2px] focus:translate-y-[2px]"
+                  className="w-full rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card px-3 py-2 text-xs font-medium text-ink-primary placeholder:text-ink-muted/60 shadow-brutal-sm outline-none transition-all duration-75 focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[1px_1px_0px_0px_#111111]"
                 />
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-brutal-black/50">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs font-bold text-ink-muted">
                     Rp
                   </span>
                   <input
@@ -74,16 +76,18 @@ export function ItemDetails({
                       newItems[idx].price = formatRupiah(e.target.value);
                       onItemsChange(newItems);
                     }}
-                    className="w-full border-2 border-brutal-black bg-brutal-white pl-8 pr-3 py-2 text-xs font-bold shadow-[2px_2px_0px_rgba(0,0,0,1)] outline-none focus:shadow-none focus:translate-x-[2px] focus:translate-y-[2px]"
+                    className="w-full rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card pl-8 pr-3 py-2 font-mono text-xs font-bold text-ink-primary tabular-nums placeholder:text-ink-muted/60 shadow-brutal-sm outline-none transition-all duration-75 focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[1px_1px_0px_0px_#111111]"
                   />
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Hapus item"
                 onClick={() => {
                   const newItems = items.filter((_, i) => i !== idx);
                   onItemsChange(newItems);
                 }}
-                className="p-2 border-2 border-brutal-black bg-brutal-rose text-white shadow-[2px_2px_0px_rgba(0,0,0,1)] brutal-press mt-1 shrink-0"
+                className="p-2 rounded-[6px] border-[1.5px] border-ink-primary bg-sem-expense text-white tactile-sm mt-0.5 shrink-0 cursor-pointer"
               >
                 <Trash2 size={16} strokeWidth={2.5} />
               </button>
@@ -91,10 +95,11 @@ export function ItemDetails({
           ))}
 
           <button
+            type="button"
             onClick={() => onItemsChange([...items, { name: "", price: "" }])}
-            className="self-start flex items-center gap-2 mt-1 px-3 py-2 border-2 border-brutal-black bg-brutal-cyan shadow-[2px_2px_0px_rgba(0,0,0,1)] brutal-press text-xs font-bold uppercase tracking-wider"
+            className="self-start flex items-center gap-1.5 mt-1 px-3 py-2 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card text-ink-primary tactile-sm text-xs font-bold cursor-pointer"
           >
-            <Plus size={14} strokeWidth={3} />
+            <Plus size={14} strokeWidth={2.5} />
             Tambah Item
           </button>
         </div>

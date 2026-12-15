@@ -105,8 +105,8 @@ function SvgPieChart({
             d={d}
             fill={slice.color}
             fillRule={isFullCircle ? "evenodd" : undefined}
-            stroke="#0a0a0a"
-            strokeWidth={isActive ? 3 : 2}
+            stroke="#111111"
+            strokeWidth={isActive ? 2.5 : 1.5}
             style={{ cursor: "pointer", transition: "d 120ms ease" }}
             onClick={() => onSliceClick(i)}
           />
@@ -118,20 +118,20 @@ function SvgPieChart({
         cx={cx}
         cy={cy}
         r={r - 4}
-        fill="#f5f0e8"
-        stroke="#0a0a0a"
-        strokeWidth={2}
+        fill="#F7F4ED"
+        stroke="#111111"
+        strokeWidth={1.5}
       />
       <text
         x={cx}
         y={cy - 8}
         textAnchor="middle"
         dominantBaseline="middle"
-        fill="#0a0a0a"
-        fontSize="10"
-        fontWeight="800"
-        fontFamily="Inter, sans-serif"
-        style={{ textTransform: "uppercase", letterSpacing: "0.05em" }}
+        fill="#111111"
+        fontSize="11"
+        fontWeight="700"
+        fontFamily="Plus Jakarta Sans, sans-serif"
+        style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}
       >
         {activeIndex !== null && slices[activeIndex]
           ? slices[activeIndex].label.split(" ")[0]
@@ -142,10 +142,10 @@ function SvgPieChart({
         y={cy + 10}
         textAnchor="middle"
         dominantBaseline="middle"
-        fill="#0a0a0a"
-        fontSize="10"
-        fontWeight="900"
-        fontFamily="Inter, sans-serif"
+        fill="#111111"
+        fontSize="11"
+        fontWeight="700"
+        fontFamily="JetBrains Mono, monospace"
       >
         {activeIndex !== null && slices[activeIndex]
           ? `${slices[activeIndex].percentage.toFixed(1)}%`
@@ -184,25 +184,22 @@ export function CategoryChartSection({
 
   return (
     <>
-      <div className="flex flex-col items-center px-4 py-6 border-b-2 border-brutal-black">
-        <div className="flex items-center gap-2 mb-4 self-start">
-          <div className="h-3 w-3 bg-brutal-black border border-brutal-black" />
-          <p className="text-xs font-black uppercase tracking-wider">
-            Pengeluaran per Kategori
-          </p>
-        </div>
+      <div className="flex flex-col items-center px-4 pt-1 pb-4">
+        <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted mb-3 self-start">
+          Pengeluaran per Kategori
+        </p>
 
         {slices.length === 0 ? (
           <EmptyState
             icon={BarChart3}
             title="Belum ada data pengeluaran"
             description="Tambahkan transaksi pengeluaran untuk melihat grafik rincian kategori."
-            bgColor="bg-brutal-purple"
+            bgColor="bg-ai-violet-surface"
             className="w-full"
           />
         ) : (
           <>
-            <div className="border-2 border-brutal-black shadow-brutal-md p-2 bg-brutal-white mb-4">
+            <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3 shadow-brutal-md mb-3">
               <SvgPieChart
                 slices={slices}
                 activeIndex={activeIndex}
@@ -211,10 +208,8 @@ export function CategoryChartSection({
               />
             </div>
 
-            <div className="border-2 border-brutal-black bg-brutal-yellow px-4 py-2 shadow-brutal-sm w-full text-center">
-              <p className="text-xs font-black uppercase tracking-wider">
-                {chartLabel}
-              </p>
+            <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-sem-warning-surface px-3.5 py-2 shadow-brutal-sm w-full text-center font-mono text-xs font-bold text-ink-primary tabular-nums">
+              {chartLabel}
             </div>
           </>
         )}
@@ -222,11 +217,11 @@ export function CategoryChartSection({
 
       {/* ── Category Legend List + Drill-down ───────────────────────────────── */}
       {slices.length > 0 && (
-        <div className="px-4 pt-4">
-          <p className="text-xs font-black uppercase tracking-wider mb-3 opacity-60">
+        <div className="px-4 pt-1">
+          <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted mb-3">
             Rincian Kategori (Ketuk untuk detail transaksi)
           </p>
-          <div className="flex flex-col border-2 border-brutal-black divide-y-2 divide-brutal-black bg-brutal-white shadow-brutal-md">
+          <div className="flex flex-col overflow-hidden rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card shadow-brutal-md divide-y divide-divider">
             {slices.map((s, i) => {
               const isOpen = activeIndex === i;
               return (
@@ -235,31 +230,28 @@ export function CategoryChartSection({
                     type="button"
                     onClick={() => handleSliceClick(i)}
                     className={cn(
-                      "flex items-center gap-3 px-4 py-3 text-left brutal-press",
-                      isOpen ? "bg-brutal-black" : "bg-transparent"
+                      "flex items-center gap-3 px-4 py-3 text-left tactile-flat cursor-pointer",
+                      isOpen
+                        ? "bg-[#EFFAC4] text-[#111111]"
+                        : "bg-transparent text-ink-primary"
                     )}
                   >
                     <div
-                      className="h-4 w-4 shrink-0 border-2 border-brutal-black"
+                      className="h-3.5 w-3.5 shrink-0 rounded-[4px] border-[1.5px] border-ink-primary"
                       style={{ backgroundColor: s.color }}
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span
-                          className={cn(
-                            "text-sm font-bold truncate",
-                            isOpen ? "text-brutal-lime" : "text-brutal-black"
-                          )}
-                        >
+                        <span className="text-sm font-bold truncate">
                           {s.label}
                         </span>
                         {s.deltaPercent !== null && (
                           <span
                             className={cn(
-                              "px-1.5 py-0.5 text-[9px] font-black border border-brutal-black",
+                              "rounded-full border border-ink-primary px-1.5 py-0.5 text-[11px] font-bold tabular-nums",
                               s.deltaPercent > 0
-                                ? "bg-brutal-rose text-brutal-black"
-                                : "bg-brutal-emerald text-brutal-black"
+                                ? "bg-sem-expense-surface text-sem-expense"
+                                : "bg-sem-income-surface text-sem-income"
                             )}
                           >
                             {s.deltaPercent > 0 ? `+${s.deltaPercent}%` : `${s.deltaPercent}%`}
@@ -268,56 +260,51 @@ export function CategoryChartSection({
                       </div>
                       <p
                         className={cn(
-                          "text-[10px] font-bold mt-0.5",
-                          isOpen ? "text-white/70" : "text-brutal-black/55"
+                          "text-[11px] font-medium mt-0.5",
+                          isOpen ? "text-[#111111]/75" : "text-ink-muted"
                         )}
                       >
                         {s.count}x • rata-rata {formatIDR(s.average)}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p
-                        className={cn(
-                          "text-sm font-black",
-                          isOpen ? "text-white" : "text-brutal-black"
-                        )}
-                      >
+                      <p className="font-mono text-sm font-bold tabular-nums">
                         {formatIDR(s.value)}
                       </p>
                       <p
                         className={cn(
-                          "text-[10px] font-bold",
-                          isOpen ? "text-brutal-lime/75" : "text-brutal-black/45"
+                          "font-mono text-[11px] font-semibold tabular-nums",
+                          isOpen ? "text-[#111111]/75" : "text-ink-muted"
                         )}
                       >
                         {s.percentage.toFixed(0)}%
                       </p>
                     </div>
                     {isOpen ? (
-                      <ChevronUp size={16} className="text-brutal-lime shrink-0" />
+                      <ChevronUp size={16} className="text-[#111111] shrink-0" />
                     ) : (
-                      <ChevronDown size={16} className="text-brutal-black/40 shrink-0" />
+                      <ChevronDown size={16} className="text-ink-muted shrink-0" />
                     )}
                   </button>
 
                   {isOpen && s.transactions.length > 0 && (
-                    <div className="border-t-2 border-brutal-black bg-brutal-bg divide-y divide-brutal-black/20">
+                    <div className="border-t border-divider bg-surface-canvas divide-y divide-divider">
                       {s.transactions.map((tx) => (
                         <button
                           key={tx.id}
                           type="button"
                           onClick={() => onTransactionClick?.(tx)}
-                          className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-brutal-white/70 transition-colors"
+                          className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left tactile-flat cursor-pointer"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold truncate text-brutal-black">
+                            <p className="text-xs font-bold truncate text-ink-primary">
                               {tx.description || s.label}
                             </p>
-                            <p className="text-[10px] font-bold text-brutal-black/55">
+                            <p className="font-mono text-[11px] font-medium text-ink-muted tabular-nums">
                               {format(parseLocalDate(tx.date), "d MMM yyyy", { locale: idLocale })}
                             </p>
                           </div>
-                          <span className="text-xs font-black text-brutal-rose shrink-0">
+                          <span className="font-mono text-xs font-bold text-sem-expense tabular-nums shrink-0">
                             -{formatIDR(tx.amount)}
                           </span>
                         </button>

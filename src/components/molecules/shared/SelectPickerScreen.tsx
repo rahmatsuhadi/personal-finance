@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AppHeader } from "@/components/atoms/AppHeader";
+import { BrutalButton } from "@/components/atoms/BrutalButton";
 import { cn } from "@/lib/utils";
 import { Search, Check } from "lucide-react";
 
@@ -76,21 +77,18 @@ export function SelectPickerScreen({
   }
 
   return (
-    <div
-      className="flex flex-col h-dvh bg-brutal-bg"
-      style={{ paddingTop: "var(--safe-top)" }}
-    >
+    <div className="flex flex-col h-dvh bg-surface-canvas">
       {/* AppHeader */}
       <AppHeader title={title} onBack={onClose} />
 
       {/* Search Bar */}
       {searchable && (
-        <div className="border-b-2 border-brutal-black p-3">
+        <div className="px-4 pt-3 pb-2 bg-surface-canvas">
           <div className="relative">
             <Search
               size={16}
               strokeWidth={2.5}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-brutal-black/40"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
             />
             <input
               type="text"
@@ -99,10 +97,10 @@ export function SelectPickerScreen({
               onChange={(e) => setQuery(e.target.value)}
               autoFocus
               className={cn(
-                "w-full border-2 border-brutal-black bg-brutal-white",
-                "pl-9 pr-4 py-2.5 text-sm font-medium",
-                "placeholder:text-brutal-black/40 outline-none",
-                "shadow-brutal-sm focus:shadow-none transition-all duration-75"
+                "w-full rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card",
+                "pl-9 pr-4 py-2.5 text-sm font-medium text-ink-primary",
+                "placeholder:text-ink-muted/60 shadow-brutal-sm outline-none",
+                "transition-all duration-75 focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[1px_1px_0px_0px_#111111]"
               )}
             />
           </div>
@@ -113,12 +111,12 @@ export function SelectPickerScreen({
       <div className="flex-1 overflow-y-auto">
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 px-6">
-            <p className="text-sm font-bold uppercase text-center opacity-40">
+            <p className="text-sm font-bold text-ink-muted text-center">
               {emptyMessage}
             </p>
           </div>
         ) : (
-          <ul className="divide-y-2 divide-brutal-black border-b-2 border-brutal-black">
+          <ul className="mx-4 my-3 overflow-hidden rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card shadow-brutal-md divide-y divide-divider">
             {filtered.map((option) => {
               const isSelected = multiple
                 ? internalSelected.includes(option.value)
@@ -126,19 +124,17 @@ export function SelectPickerScreen({
               return (
                 <li key={option.value}>
                   <button
+                    type="button"
                     onClick={() => handleSelect(option)}
                     className={cn(
-                      "flex w-full items-center gap-3 px-4 py-4 text-left",
-                      "transition-colors brutal-press",
-                      isSelected
-                        ? "bg-brutal-black text-white"
-                        : "bg-brutal-white hover:bg-brutal-bg"
+                      "flex w-full items-center gap-3 px-3.5 py-3 text-left tactile-flat cursor-pointer",
+                      isSelected ? "bg-[#EFFAC4]" : "bg-surface-card"
                     )}
                   >
                     {/* Accent color strip / prefix */}
                     {option.accentColor && (
                       <div
-                        className="h-10 w-2 shrink-0 border-2 border-brutal-black"
+                        className="h-8 w-1.5 shrink-0 rounded-full border border-ink-primary"
                         style={{ backgroundColor: option.accentColor }}
                       />
                     )}
@@ -150,23 +146,11 @@ export function SelectPickerScreen({
 
                     {/* Label */}
                     <div className="flex-1 min-w-0">
-                      <p
-                        className={cn(
-                          "text-sm font-bold",
-                          isSelected ? "text-brutal-lime" : "text-brutal-black"
-                        )}
-                      >
+                      <p className="text-sm font-bold text-ink-primary">
                         {option.label}
                       </p>
                       {option.sublabel && (
-                        <p
-                          className={cn(
-                            "text-xs font-medium mt-0.5",
-                            isSelected
-                              ? "text-white/70"
-                              : "text-brutal-black/50"
-                          )}
-                        >
+                        <p className="text-xs font-medium text-ink-muted mt-0.5 tabular-nums">
                           {option.sublabel}
                         </p>
                       )}
@@ -174,12 +158,8 @@ export function SelectPickerScreen({
 
                     {/* Checkmark if selected */}
                     {isSelected && (
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-brutal-lime bg-brutal-lime">
-                        <Check
-                          size={14}
-                          strokeWidth={3}
-                          className="text-brutal-black"
-                        />
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink-primary bg-brand-lime text-ink-primary">
+                        <Check size={14} strokeWidth={3} />
                       </div>
                     )}
                   </button>
@@ -191,13 +171,15 @@ export function SelectPickerScreen({
       </div>
 
       {multiple && (
-        <div className="border-t-2 border-brutal-black bg-brutal-white p-4 pb-8 sticky bottom-0 z-10">
-          <button
+        <div className="border-t-[1.5px] border-ink-primary bg-surface-card p-4 pb-[calc(var(--safe-bottom)+16px)] sticky bottom-0 z-10">
+          <BrutalButton
+            variant="primary"
+            size="md"
+            fullWidth
             onClick={handleSaveMultiple}
-            className="w-full py-3 border-2 border-brutal-black bg-brutal-emerald shadow-brutal-sm text-sm font-black uppercase tracking-wider brutal-press flex items-center justify-center gap-2"
           >
             Simpan Pilihan ({internalSelected.length})
-          </button>
+          </BrutalButton>
         </div>
       )}
     </div>

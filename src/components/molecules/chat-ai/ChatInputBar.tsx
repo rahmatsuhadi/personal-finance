@@ -26,7 +26,10 @@ export function ChatInputBar({ onSend, disabled, className }: ChatInputBarProps)
 
   return (
     <div
-      className={cn("flex gap-2 border-t-2 border-brutal-black bg-brutal-bg px-4 py-3", className)}
+      className={cn(
+        "flex gap-2 border-t-[1.5px] border-ink-primary bg-surface-card px-4 py-3",
+        className
+      )}
       style={{ paddingBottom: "calc(var(--safe-bottom) + 12px)" }}
     >
       <input
@@ -37,29 +40,25 @@ export function ChatInputBar({ onSend, disabled, className }: ChatInputBarProps)
         placeholder="Tanya sesuatu tentang keuanganmu..."
         disabled={disabled}
         className={cn(
-          "flex-1 border-2 border-brutal-black bg-brutal-white px-4 py-3",
-          "text-sm font-medium placeholder:text-brutal-black/40",
-          "shadow-brutal-sm outline-none",
-          "focus:shadow-none focus:translate-x-0.5 focus:translate-y-0.5 transition-all duration-75",
+          "flex-1 rounded-[6px] border-[1.5px] border-ink-primary bg-surface-canvas px-3.5 py-2.5",
+          "text-sm font-medium text-ink-primary placeholder:text-ink-muted/60",
+          "shadow-brutal-sm outline-none transition-all duration-75",
+          "focus:bg-surface-card focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[1px_1px_0px_0px_#111111]",
           disabled && "opacity-50"
         )}
       />
       <button
+        type="button"
         onClick={handleSend}
         disabled={!input.trim() || disabled}
         className={cn(
-          "flex h-12 w-12 shrink-0 items-center justify-center",
-          "border-2 border-brutal-black shadow-brutal-sm brutal-press",
+          "flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border-[1.5px] border-ink-primary",
           input.trim() && !disabled
-            ? "bg-brutal-purple"
-            : "bg-brutal-bg opacity-40"
+            ? "bg-ai-violet text-white tactile-sm cursor-pointer"
+            : "bg-surface-subtle text-ink-muted opacity-50 cursor-not-allowed"
         )}
       >
-        <Send
-          size={16}
-          strokeWidth={2.5}
-          className={input.trim() && !disabled ? "text-white" : "text-brutal-black"}
-        />
+        <Send size={16} strokeWidth={2.5} />
       </button>
     </div>
   );

@@ -50,12 +50,12 @@ export function TransactionHistorySection({
 
   return (
     <div className="flex flex-col flex-1">
-      <div className="flex flex-col gap-2 px-4 py-3 border-b-2 border-brutal-black bg-brutal-bg sticky top-0 z-10">
+      <div className="sticky top-0 z-10 flex flex-col gap-2.5 bg-surface-canvas px-4 pt-4 pb-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wider">
+          <span className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
             Riwayat Transaksi
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">
+          <span className="text-[11px] font-semibold text-ink-muted">
             {PERIOD_LABELS[filterPeriod]} · {TYPE_LABELS[filterType]}
           </span>
         </div>
@@ -65,21 +65,21 @@ export function TransactionHistorySection({
             <Search
               size={14}
               strokeWidth={2.5}
-              className="absolute left-3 text-brutal-black/50 pointer-events-none"
+              className="absolute left-3 text-ink-muted pointer-events-none"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Cari transaksi... (cth. bensin, kopi)"
-              className="w-full border-2 border-brutal-black bg-brutal-white pl-8 pr-8 py-1.5 text-xs font-bold placeholder:font-medium placeholder:text-brutal-black/40 outline-none shadow-brutal-sm"
+              className="w-full rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card pl-9 pr-8 py-2 text-xs font-medium text-ink-primary placeholder:text-ink-muted/60 shadow-brutal-sm outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => onSearchChange("")}
                 aria-label="Hapus pencarian"
-                className="absolute right-2 p-0.5 text-brutal-black/60 hover:text-brutal-black"
+                className="absolute right-2 p-0.5 text-ink-muted hover:text-ink-primary cursor-pointer"
               >
                 <X size={14} strokeWidth={2.5} />
               </button>
@@ -88,16 +88,16 @@ export function TransactionHistorySection({
         )}
 
         {showSummaryStrip && filteredSummary && (
-          <div className="flex items-center justify-between gap-2 border-2 border-brutal-black bg-brutal-yellow px-2.5 py-1.5 text-[10px] font-black uppercase">
+          <div className="flex items-center justify-between gap-2 rounded-[8px] border-[1.5px] border-ink-primary bg-sem-warning-surface px-3 py-2 text-[11px] font-bold text-ink-primary shadow-brutal-sm">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span>{filteredSummary.count} transaksi</span>
+              <span className="tabular-nums">{filteredSummary.count} transaksi</span>
               {filteredSummary.income > 0 && (
-                <span className="text-brutal-emerald">
+                <span className="text-sem-income tabular-nums">
                   +{formatIDR(filteredSummary.income)}
                 </span>
               )}
               {filteredSummary.expense > 0 && (
-                <span className="text-brutal-rose">
+                <span className="text-sem-expense tabular-nums">
                   -{formatIDR(filteredSummary.expense)}
                 </span>
               )}
@@ -106,7 +106,7 @@ export function TransactionHistorySection({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="underline shrink-0"
+                className="underline shrink-0 cursor-pointer"
               >
                 Reset
               </button>
@@ -116,18 +116,20 @@ export function TransactionHistorySection({
       </div>
 
       {grouped.length === 0 ? (
-        <EmptyState
-          title={showSummaryStrip ? "Tidak Ada Hasil" : "Belum Ada Transaksi"}
-          description={
-            showSummaryStrip
-              ? "Coba ubah kata kunci pencarian atau filter periode/kategori."
-              : "Tekan tombol + untuk menambah transaksi baru."
-          }
-          bgColor="bg-brutal-yellow"
-          className="flex-1"
-        />
+        <div className="px-4 flex-1 flex flex-col">
+          <EmptyState
+            title={showSummaryStrip ? "Tidak Ada Hasil" : "Belum Ada Transaksi"}
+            description={
+              showSummaryStrip
+                ? "Coba ubah kata kunci pencarian atau filter periode/kategori."
+                : "Tekan tombol + untuk menambah transaksi baru."
+            }
+            bgColor="bg-sem-warning-surface"
+            className="flex-1"
+          />
+        </div>
       ) : (
-        <div className="flex flex-col border-b-2 border-brutal-black divide-y-2 divide-brutal-black">
+        <div className="flex flex-col gap-4 px-4 pb-4">
           {grouped.map((group) => (
             <TransactionGroup
               key={group.date}

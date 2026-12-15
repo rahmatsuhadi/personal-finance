@@ -12,9 +12,9 @@ const TYPE_ICON: Record<Transaction["type"], React.ReactNode> = {
 };
 
 const TYPE_TEXT_COLOR: Record<Transaction["type"], string> = {
-  income: "text-brutal-emerald",
-  expense: "text-brutal-rose",
-  transfer: "text-brutal-black",
+  income: "text-sem-income",
+  expense: "text-sem-expense",
+  transfer: "text-sem-transfer",
 };
 
 export interface CalendarDayDrawerProps {
@@ -47,17 +47,17 @@ export function CalendarDayDrawer({
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-brutal-black/50" onClick={onClose} />
+      <div className="fixed inset-0 z-[55] bg-ink-primary/50" onClick={onClose} />
       <div
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-50 max-h-[70vh] flex flex-col",
-          "border-t-4 border-brutal-black bg-brutal-bg",
-          "pb-[calc(var(--safe-bottom)+72px)]",
+          "fixed bottom-0 left-0 right-0 z-[60] mx-auto w-full max-w-[430px] max-h-[75vh] flex flex-col",
+          "rounded-t-[16px] border-t-2 sm:border-x-2 border-ink-primary bg-surface-canvas",
+          "pb-[calc(var(--safe-bottom)+16px)]",
           "animate-in slide-in-from-bottom duration-200"
         )}
       >
         {/* Header */}
-        <div className="flex items-center border-b-2 border-brutal-black px-4 py-3 shrink-0">
+        <div className="flex items-center border-b border-divider px-4 py-3 shrink-0">
           <SmallIconButton
             onClick={onPrevDay}
             icon={ChevronLeft}
@@ -65,7 +65,7 @@ export function CalendarDayDrawer({
             size="sm"
             className="mr-2"
           />
-          <p className="flex-1 text-center text-xs font-black uppercase tracking-wider">
+          <p className="flex-1 text-center font-display text-xs font-bold text-ink-primary">
             {dateLabel}
           </p>
           <SmallIconButton
@@ -86,14 +86,14 @@ export function CalendarDayDrawer({
 
         {/* Summary strip */}
         {transactions.length > 0 && (
-          <div className="flex border-b-2 border-brutal-black divide-x-2 divide-brutal-black shrink-0">
-            <div className="flex-1 p-2 text-center bg-brutal-emerald">
-              <p className="text-[10px] font-bold uppercase">Masuk</p>
-              <p className="text-xs font-black">{formatIDR(income)}</p>
+          <div className="grid grid-cols-2 gap-2.5 px-4 py-3 shrink-0">
+            <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-sem-income-surface text-sem-income p-2.5 text-center shadow-brutal-sm">
+              <p className="text-[11px] font-bold uppercase tracking-[0.04em]">Masuk</p>
+              <p className="font-mono text-xs font-bold tabular-nums">{formatIDR(income)}</p>
             </div>
-            <div className="flex-1 p-2 text-center bg-brutal-rose">
-              <p className="text-[10px] font-bold uppercase">Keluar</p>
-              <p className="text-xs font-black">{formatIDR(expense)}</p>
+            <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-sem-expense-surface text-sem-expense p-2.5 text-center shadow-brutal-sm">
+              <p className="text-[11px] font-bold uppercase tracking-[0.04em]">Keluar</p>
+              <p className="font-mono text-xs font-bold tabular-nums">{formatIDR(expense)}</p>
             </div>
           </div>
         )}
@@ -102,39 +102,45 @@ export function CalendarDayDrawer({
         <div className="overflow-y-auto flex-1">
           {transactions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 gap-2">
-              <Inbox size={48} strokeWidth={2.5} className="text-brutal-black/40 mb-2" />
-              <p className="text-xs font-bold uppercase text-brutal-black/40">
+              <Inbox size={48} strokeWidth={2.5} className="text-ink-muted/60 mb-2" />
+              <p className="text-xs font-semibold text-ink-muted">
                 Tidak ada transaksi hari ini
               </p>
             </div>
           ) : (
-            <ul className="divide-y-2 divide-brutal-black">
+            <ul className="mx-4 mb-4 overflow-hidden rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card shadow-brutal-sm divide-y divide-divider">
               {transactions.map((tx) => (
                 <li key={tx.id}>
                   <button
+                    type="button"
                     onClick={() => onTxClick(tx)}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left bg-brutal-white brutal-press"
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left bg-surface-card tactile-flat cursor-pointer"
                   >
                     <span
                       className={cn(
-                        "flex h-8 w-8 shrink-0 items-center justify-center text-sm font-black border-2 border-brutal-black",
-                        tx.type === "income" && "bg-brutal-emerald",
-                        tx.type === "expense" && "bg-brutal-rose",
-                        tx.type === "transfer" && "bg-brutal-cyan"
+                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary",
+                        tx.type === "income" && "bg-sem-income-surface text-sem-income",
+                        tx.type === "expense" && "bg-sem-expense-surface text-sem-expense",
+                        tx.type === "transfer" && "bg-sem-transfer-surface text-sem-transfer"
                       )}
                     >
                       {TYPE_ICON[tx.type]}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold truncate">{tx.description}</p>
-                      <p className="text-[10px] text-brutal-black/50">
+                      <p className="text-sm font-bold text-ink-primary truncate">{tx.description}</p>
+                      <p className="text-[11px] font-medium text-ink-muted truncate">
                         {tx.type === "transfer"
                           ? "Transfer"
                           : (tx.categoryId ? categoryMap?.get(tx.categoryId)?.name : undefined) ??
                             "Tanpa Kategori"}
                       </p>
                     </div>
-                    <p className={cn("text-sm font-black shrink-0", TYPE_TEXT_COLOR[tx.type])}>
+                    <p
+                      className={cn(
+                        "font-mono text-sm font-bold tabular-nums shrink-0",
+                        TYPE_TEXT_COLOR[tx.type]
+                      )}
+                    >
                       {tx.type === "income" ? "+" : tx.type === "expense" ? "-" : ""}
                       {formatIDR(tx.amount)}
                     </p>

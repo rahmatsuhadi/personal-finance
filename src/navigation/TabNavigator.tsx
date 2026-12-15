@@ -35,13 +35,12 @@ function TabBar({ activeTab }: TabBarProps) {
   return (
     <nav
       className={cn(
-        "fixed bottom-0 left-0 right-0 z-50",
-        "border-t-2 border-brutal-black bg-brutal-bg",
-        "pb-[var(--safe-bottom)]"
+        "fixed bottom-0 left-0 right-0 z-50 mx-auto w-full max-w-[430px]",
+        "border-t-[1.5px] border-ink-primary bg-surface-card",
+        "pb-[var(--safe-bottom)] sm:border-x-2"
       )}
-      style={{ boxShadow: "0 -4px 0px 0px #0a0a0a" }}
     >
-      <div className="flex h-[64px] items-stretch">
+      <div className="grid h-[64px] grid-cols-5 items-center gap-1 px-2 py-1.5">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
 
@@ -50,23 +49,18 @@ function TabBar({ activeTab }: TabBarProps) {
               <button
                 key={tab.id}
                 id={`tab-${tab.id}`}
+                type="button"
                 onClick={() => navigate(tab.path)}
+                aria-label="Tambah transaksi"
                 className={cn(
-                  "flex flex-1 flex-col items-center justify-center",
-                  "border-l-2 border-r-2 border-brutal-black",
-                  "brutal-press"
+                  "mx-auto flex h-11 w-12 items-center justify-center rounded-[8px]",
+                  "border-[1.5px] border-ink-primary bg-ink-primary text-brand-lime",
+                  "shadow-[2px_2px_0px_0px_#C6F135] transition-all duration-75",
+                  "hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_0px_#C6F135]",
+                  "active:translate-x-[2px] active:translate-y-[2px] active:shadow-none cursor-pointer select-none"
                 )}
               >
-                {/* FAB-style Plus button */}
-                <div
-                  className={cn(
-                    "flex h-12 w-12 items-center justify-center",
-                    "border-2 border-brutal-black bg-brutal-lime",
-                    "shadow-brutal-md brutal-press"
-                  )}
-                >
-                  <Plus size={24} strokeWidth={3} />
-                </div>
+                <Plus size={24} strokeWidth={2.75} />
               </button>
             );
           }
@@ -75,19 +69,20 @@ function TabBar({ activeTab }: TabBarProps) {
             <button
               key={tab.id}
               id={`tab-${tab.id}`}
+              type="button"
               onClick={() => navigate(tab.path)}
               className={cn(
-                "flex flex-1 flex-col items-center justify-center gap-1",
-                "border-r-2 border-brutal-black transition-colors",
-                "last:border-r-0 first:border-l-0",
-                isActive ? "bg-brutal-black text-brutal-lime" : "bg-transparent text-brutal-black"
+                "flex flex-col items-center justify-center gap-1 rounded-[8px] py-1.5 cursor-pointer select-none",
+                isActive
+                  ? "border-[1.5px] border-ink-primary bg-brand-lime text-ink-primary tactile-sm"
+                  : "border-[1.5px] border-transparent bg-transparent text-ink-muted tactile-flat"
               )}
             >
               <tab.Icon
                 size={20}
                 strokeWidth={isActive ? 2.5 : 2}
               />
-              <span className="text-[10px] font-bold uppercase tracking-wider">
+              <span className="text-[11px] font-bold leading-none">
                 {tab.label}
               </span>
             </button>
@@ -117,7 +112,7 @@ export function TabNavigator({
   else if (location.pathname.startsWith("/settings")) activeTab = "settings";
 
   return (
-    <div className="relative flex h-dvh flex-col bg-brutal-bg">
+    <div className="relative flex h-dvh flex-col bg-surface-canvas">
       {/* Screen content */}
       <div className="flex-1 overflow-hidden">
         {Object.entries(screens).map(([tabId, screen]) => (

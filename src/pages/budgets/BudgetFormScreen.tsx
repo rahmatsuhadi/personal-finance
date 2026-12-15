@@ -7,9 +7,10 @@ import {
   SelectPickerScreen,
   type SelectOption,
 } from "@/components/molecules";
-import { Check } from "lucide-react";
+import { Check, type LucideIcon } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 import { cn, formatRupiah, parseCurrency } from "@/lib/utils";
+import { getColorToken } from "@/lib/colorMap";
 import { useNavigate, useParams } from "react-router-dom";
 import { useBudgets } from "@/hooks/useBudgets";
 import { useCategories } from "@/hooks/useCategories";
@@ -80,24 +81,31 @@ export function BudgetFormScreen() {
   }
 
   // Options for categories
-  const categoryOptions: SelectOption[] = expenseCategories.map(c => {
-    const IconComp = c.icon ? (LucideIcons as any)[c.icon] : LucideIcons.Tag;
+  const categoryOptions: SelectOption[] = expenseCategories.map((c) => {
+    const IconComp =
+      (LucideIcons as unknown as Record<string, LucideIcon | undefined>)[c.icon || "Tag"] ??
+      LucideIcons.Tag;
+    const tok = getColorToken(c.colorClass);
     return {
       value: c.id,
       label: c.name,
       prefix: (
-        <div className={cn("h-7 w-7 flex items-center justify-center border-2 border-brutal-black", c.colorClass ? `bg-${c.colorClass}` : "bg-brutal-yellow")}>
-          {IconComp && <IconComp size={14} strokeWidth={2.5} className="text-white" />}
+        <div
+          className={cn(
+            "flex h-7 w-7 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary",
+            tok.surfaceClass
+          )}
+        >
+          <IconComp size={14} strokeWidth={2.5} className={tok.inkClass} />
         </div>
-      )
+      ),
     };
   });
 
   return (
-    <div className="flex flex-col h-full bg-brutal-bg">
+    <div className="flex flex-col h-full bg-surface-canvas">
       <AppHeader
         title={isEditMode ? "Edit Anggaran" : "Tambah Anggaran"}
-        bgColor="bg-brutal-orange"
         onBack={() => navigate(-1)}
       />
 
@@ -150,23 +158,26 @@ export function BudgetFormScreen() {
 
         {/* Cycle Selection */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold uppercase tracking-wider">
+          <label className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
             Siklus Waktu
           </label>
-          <div className="flex rounded-none border-2 border-brutal-black divide-x-2 divide-brutal-black shadow-brutal-sm">
-            {[
-              { value: "weekly", label: "Mingguan" },
-              { value: "monthly", label: "Bulanan" },
-              { value: "yearly", label: "Tahunan" },
-            ].map((opt) => {
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { value: "weekly", label: "Mingguan" },
+                { value: "monthly", label: "Bulanan" },
+                { value: "yearly", label: "Tahunan" },
+              ] as const
+            ).map((opt) => {
               const active = cycle === opt.value;
               return (
                 <button
                   key={opt.value}
-                  onClick={() => setCycle(opt.value as any)}
+                  type="button"
+                  onClick={() => setCycle(opt.value)}
                   className={cn(
-                    "flex-1 h-12 flex items-center justify-center text-xs font-bold uppercase transition-colors brutal-press",
-                    active ? "bg-brutal-black text-white" : "bg-brutal-white text-brutal-black hover:bg-brutal-bg"
+                    "h-11 rounded-[8px] border-[1.5px] border-ink-primary flex items-center justify-center text-xs font-bold tactile-sm cursor-pointer",
+                    active ? "bg-brand-lime text-ink-primary" : "bg-surface-card text-ink-muted"
                   )}
                 >
                   {active && <Check size={14} strokeWidth={3} className="mr-1" />}
@@ -190,7 +201,7 @@ export function BudgetFormScreen() {
 
       {/* Select Picker Overlay */}
       {activePicker === "category" && (
-        <div className="absolute inset-0 z-[100] animate-in slide-in-from-right duration-250 ease-out bg-brutal-bg">
+        <div className="absolute inset-0 z-[100] animate-in slide-in-from-right duration-250 ease-out bg-surface-canvas">
           <SelectPickerScreen
             title="Pilih Kategori"
             options={categoryOptions}

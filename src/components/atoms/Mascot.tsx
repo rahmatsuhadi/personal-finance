@@ -41,7 +41,7 @@ export function Mascot({
       <div
         className={cn(
           sizeClasses[size],
-          "flex flex-col items-center justify-center border-2 border-brutal-black bg-brutal-lime shadow-brutal-sm",
+          "flex flex-col items-center justify-center rounded-[8px] border-[1.5px] border-ink-primary bg-brand-lime shadow-brutal-sm",
           isThinking && "animate-mascot-bob"
         )}
       >
@@ -50,14 +50,14 @@ export function Mascot({
           <div
             className={cn(
               eyeClasses[size],
-              "bg-brutal-black origin-center",
+              "bg-ink-primary origin-center",
               isThinking ? "animate-mascot-look" : "animate-mascot-blink"
             )}
           />
           <div
             className={cn(
               eyeClasses[size],
-              "bg-brutal-black origin-center",
+              "bg-ink-primary origin-center",
               isThinking ? "animate-mascot-look" : "animate-mascot-blink"
             )}
           />
@@ -66,7 +66,7 @@ export function Mascot({
         {/* Mulut: garis horizontal saat idle, kotak kecil saat berpikir */}
         <div
           className={cn(
-            "bg-brutal-black transition-all duration-200",
+            "bg-ink-primary transition-all duration-200",
             isThinking
               ? size === "sm"
                 ? "w-1 h-1"
@@ -84,8 +84,8 @@ export function Mascot({
       {showStatus && (
         <span
           className={cn(
-            "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 border border-brutal-black",
-            isThinking ? "bg-brutal-yellow animate-pulse" : "bg-brutal-emerald"
+            "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-[1.5px] border-ink-primary",
+            isThinking ? "bg-[#D97706] animate-pulse" : "bg-sem-income"
           )}
           title={isThinking ? "Sedang berpikir..." : "Online"}
         />

@@ -179,11 +179,10 @@ export function SettingsScreen() {
   return (
     <MainPageTemplate
       title="Profil & Pengaturan"
-      headerBg="bg-brutal-orange"
-      headerIcon={<User size={20} strokeWidth={2.5} className="text-brutal-orange" />}
+      headerIcon={<User size={20} strokeWidth={2.5} className="text-ink-primary" />}
       bottomPadding="large"
     >
-      <div className="flex flex-col gap-0 divide-y-2 divide-brutal-black">
+      <div className="flex flex-col gap-5 py-4">
         {/* Profile Card */}
         <ProfileCard
           name={user?.name || "User"}
@@ -191,15 +190,15 @@ export function SettingsScreen() {
         />
 
         {/* Wallets Section */}
-        <div className="p-4">
+        <div className="px-4">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <p className="text-xs font-bold uppercase tracking-wider opacity-60">
+            <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
               Dompet Saya ({wallets.length})
             </p>
             <div className="flex items-center gap-2">
               {wallets.length > 0 && (
                 <BrutalButton
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   onClick={handleReconcileAll}
                   disabled={isReconciling}
@@ -210,7 +209,7 @@ export function SettingsScreen() {
                 </BrutalButton>
               )}
               <BrutalButton
-                variant="accent"
+                variant="primary"
                 size="sm"
                 onClick={() => setAddModalOpen(true)}
                 className="flex items-center gap-1.5"
@@ -226,7 +225,7 @@ export function SettingsScreen() {
               icon={Wallet}
               title="Belum ada dompet"
               description="Tap di sini untuk menambahkan dompet baru."
-              bgColor="bg-brutal-lime"
+              bgColor="bg-brand-lime"
               onClick={() => setAddModalOpen(true)}
             />
           ) : (
@@ -234,7 +233,7 @@ export function SettingsScreen() {
               {wallets.map((wallet) => (
                 <div key={wallet.id} className="relative">
                   <WalletCard wallet={wallet} />
-                  <div className="absolute top-2 right-2 flex gap-1.5">
+                  <div className="absolute top-2.5 right-2.5 flex gap-1.5">
                     <SmallIconButton
                       onClick={() => setEditingWallet(wallet)}
                       icon={Pencil}
@@ -255,27 +254,27 @@ export function SettingsScreen() {
 
           {/* Archived Wallets */}
           {archivedWallets.length > 0 && (
-            <div className="mt-4 pt-3 border-t-2 border-dashed border-brutal-black/30">
-              <p className="text-[11px] font-bold uppercase tracking-wider opacity-60 mb-2">
+            <div className="mt-4 pt-4 border-t border-dashed border-divider">
+              <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted mb-2">
                 Arsip Dompet ({archivedWallets.length})
               </p>
               <div className="flex flex-col gap-2">
                 {archivedWallets.map((w) => (
                   <div
                     key={w.id}
-                    className="flex items-center justify-between border-2 border-brutal-black bg-brutal-white/70 px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card px-3.5 py-2.5 shadow-brutal-sm"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-black truncate">{w.name}</p>
-                      <p className="text-[10px] font-bold opacity-60">
+                      <p className="text-xs font-bold text-ink-primary truncate">{w.name}</p>
+                      <p className="font-mono text-[11px] font-semibold text-ink-muted tabular-nums">
                         Saldo: {formatIDR(w.balance)}
                       </p>
                     </div>
                     <BrutalButton
-                      variant="ghost"
+                      variant="secondary"
                       size="sm"
                       onClick={() => handleRestoreWallet(w)}
-                      className="flex items-center gap-1"
+                      className="flex items-center gap-1 shrink-0"
                     >
                       <ArchiveRestore size={12} strokeWidth={2.5} />
                       Pulihkan

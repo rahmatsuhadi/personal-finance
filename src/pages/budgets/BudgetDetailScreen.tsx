@@ -16,7 +16,9 @@ import {
   format
 } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
+import type { LucideIcon } from "lucide-react";
 import * as LucideIcons from "lucide-react";
+import { getColorToken } from "@/lib/colorMap";
 
 export function BudgetDetailScreen() {
   const navigate = useNavigate();
@@ -127,10 +129,10 @@ export function BudgetDetailScreen() {
 
   if (!progress) {
     return (
-      <div className="flex flex-col h-full bg-brutal-bg" style={{ paddingTop: "var(--safe-top)" }}>
-        <AppHeader title="Detail Anggaran" bgColor="bg-brutal-bg" onBack={() => navigate(-1)} />
+      <div className="flex flex-col h-full bg-surface-canvas">
+        <AppHeader title="Detail Anggaran" onBack={() => navigate(-1)} />
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-sm font-bold opacity-60">Memuat data anggaran...</p>
+          <p className="text-sm font-bold text-ink-muted">Memuat data anggaran...</p>
         </div>
       </div>
     );
@@ -153,47 +155,74 @@ export function BudgetDetailScreen() {
   const budgetName = progress.budget.name || progress.categories[0]?.name || "Anggaran";
 
   return (
-    <div className="flex flex-col h-full bg-brutal-bg" style={{ paddingTop: "var(--safe-top)" }}>
+    <div className="flex flex-col h-full bg-surface-canvas">
       <AppHeader
         title={`Analitik: ${budgetName}`}
-        bgColor="bg-brutal-orange"
         onBack={() => navigate(-1)}
       />
 
-      <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-6 pb-24">
+      <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-5 pb-24">
         {/* Ringkasan Anggaran */}
-        <div className="flex gap-2">
-          <div className="flex-1 border-2 border-brutal-black bg-brutal-white p-3 shadow-brutal-sm text-center">
-            <p className="text-[10px] font-bold uppercase tracking-wider opacity-60">Sisa Anggaran</p>
-            <p className="text-sm font-black text-brutal-rose truncate">{formatIDR(progress.remaining)}</p>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3 shadow-brutal-sm text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">
+              Sisa Anggaran
+            </p>
+            <p
+              className={cn(
+                "font-mono text-sm font-bold tabular-nums truncate mt-1",
+                progress.remaining < 0 ? "text-sem-expense" : "text-ink-primary"
+              )}
+            >
+              {formatIDR(progress.remaining)}
+            </p>
           </div>
-          <div className="flex-1 border-2 border-brutal-black bg-brutal-white p-3 shadow-brutal-sm text-center">
-            <p className="text-[10px] font-bold uppercase tracking-wider opacity-60">Batas Aman / Hari</p>
-            <p className="text-sm font-black text-brutal-lime truncate">{formatIDR(progress.safeDailyLimit)}</p>
+          <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3 shadow-brutal-sm text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">
+              Batas Aman / Hari
+            </p>
+            <p className="font-mono text-sm font-bold text-sem-income tabular-nums truncate mt-1">
+              {formatIDR(progress.safeDailyLimit)}
+            </p>
           </div>
         </div>
 
         {/* Grafik Analitik */}
-        <div className="border-2 border-brutal-black bg-brutal-white p-4 shadow-brutal-md">
+        <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-4 shadow-brutal-md">
           <div className="mb-4">
-            <p className="text-xs font-black uppercase tracking-wider">
+            <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-primary">
               Histori Pengeluaran (5 Periode)
             </p>
-            <p className="text-[10px] font-bold text-brutal-black/60 uppercase tracking-widest mt-1">
+            <p className="text-[11px] font-semibold text-ink-muted mt-1">
               Periode: {cycleLabel} ({dateRange})
             </p>
           </div>
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={historyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#000" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: "bold" }} axisLine={{ stroke: '#000', strokeWidth: 2 }} />
-                <YAxis tick={{ fontSize: 10, fontWeight: "bold" }} width={60} tickFormatter={(val) => `Rp${val / 1000}k`} axisLine={{ stroke: '#000', strokeWidth: 2 }} />
-                <Tooltip
-                  cursor={{ fill: 'rgba(0,0,0,0.1)' }}
-                  contentStyle={{ border: '2px solid #000', borderRadius: 0, fontWeight: 'bold' }}
+                <CartesianGrid strokeDasharray="3 3" stroke="#E6E1D6" vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 11, fontWeight: 600, fill: "#5C5850" }}
+                  axisLine={{ stroke: "#111111", strokeWidth: 1.5 }}
                 />
-                <Bar dataKey="amount" fill="var(--brutal-blue)" stroke="#000" strokeWidth={2} />
+                <YAxis
+                  tick={{ fontSize: 11, fontWeight: 600, fill: "#5C5850" }}
+                  width={60}
+                  tickFormatter={(val) => `Rp${val / 1000}k`}
+                  axisLine={{ stroke: "#111111", strokeWidth: 1.5 }}
+                />
+                <Tooltip
+                  cursor={{ fill: "rgba(17,17,17,0.06)" }}
+                  contentStyle={{ border: "1.5px solid #111111", borderRadius: 8, fontWeight: 700 }}
+                />
+                <Bar
+                  dataKey="amount"
+                  fill="#1D4ED8"
+                  stroke="#111111"
+                  strokeWidth={1.5}
+                  radius={[4, 4, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -201,49 +230,54 @@ export function BudgetDetailScreen() {
 
         {/* Daftar Riwayat Transaksi */}
         <div>
-          <p className="text-xs font-black uppercase tracking-wider mb-4 opacity-60">
+          <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted mb-3">
             Riwayat Transaksi Siklus Ini
           </p>
 
           {currentTransactions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-brutal-black/30">
-              <p className="text-xs font-bold text-brutal-black/50 text-center uppercase">
+            <div className="flex flex-col items-center justify-center rounded-[8px] border-[1.5px] border-dashed border-ink-primary/40 bg-surface-card p-8">
+              <p className="text-xs font-bold text-ink-muted text-center">
                 Tidak ada transaksi
               </p>
             </div>
           ) : (
-            <div className="flex flex-col border-2 border-brutal-black divide-y-2 divide-brutal-black bg-brutal-white shadow-brutal-md">
+            <div className="overflow-hidden rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card shadow-brutal-md divide-y divide-divider">
               {currentTransactions.map((tx) => {
                 const categoryMatch = progress.categories.find(c => c.id === tx.categoryId);
                 const categoryName = categoryMatch?.name || "Tanpa Kategori";
-                const IconComp = categoryMatch?.icon ? (LucideIcons as any)[categoryMatch.icon] : LucideIcons.Tag;
+                const tok = getColorToken(categoryMatch?.colorClass);
+                const IconComp =
+                  (LucideIcons as unknown as Record<string, LucideIcon | undefined>)[
+                    categoryMatch?.icon || "Tag"
+                  ] ?? LucideIcons.Tag;
 
                 return (
                   <button
                     key={tx.id}
+                    type="button"
                     onClick={() => navigate(`/transaction/${tx.id}`)}
-                    className="flex w-full items-center gap-3 p-3 text-left brutal-press hover:bg-brutal-bg/50 transition-colors"
+                    className="flex w-full items-center gap-3 p-3 text-left tactile-flat cursor-pointer"
                   >
                     <div
                       className={cn(
-                        "flex h-10 w-10 shrink-0 items-center justify-center border-2 border-brutal-black",
-                        categoryMatch?.colorClass ? `bg-${categoryMatch.colorClass}` : "bg-brutal-yellow"
+                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary",
+                        tok.surfaceClass
                       )}
                     >
-                      {IconComp && <IconComp size={16} strokeWidth={2.5} className="text-white" />}
+                      <IconComp size={16} strokeWidth={2.5} className={tok.inkClass} />
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold truncate">
+                      <p className="text-sm font-bold text-ink-primary truncate">
                         {tx.description || categoryName}
                       </p>
-                      <p className="text-[10px] font-bold text-brutal-black/60 truncate uppercase">
+                      <p className="text-[11px] font-medium text-ink-muted truncate mt-0.5">
                         {format(parseLocalDate(tx.date), "dd MMM yyyy", { locale: idLocale })}
                         {tx.description && ` • ${categoryName}`}
                       </p>
                     </div>
 
-                    <span className="text-sm font-black text-brutal-rose">
+                    <span className="font-mono text-sm font-bold text-sem-expense tabular-nums shrink-0">
                       - {formatIDR(tx.amount)}
                     </span>
                   </button>

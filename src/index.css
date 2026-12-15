@@ -1,111 +1,110 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/inter";
 
-@custom-variant dark (&:is(.dark *));
-
-/* ─── Neo-Brutalism Color Tokens ───────────────────────────────────────────── */
+/* ─── Refined Neo-Brutalism Design Tokens ───────────────────────────────────── */
 :root {
-  /* Core Neo-Brutalism Palette */
-  --brutal-bg: #f5f0e8;
-  --brutal-white: #ffffff;
-  --brutal-black: #0a0a0a;
-  --brutal-border: #0a0a0a;
+  /* Surfaces & Ink */
+  --surface-canvas: #F7F4ED;
+  --surface-card: #FFFFFF;
+  --surface-subtle: #EFECE3;
+  --surface-backdrop: #EAE5D9;
+  --border-divider: #E6E1D6;
+  --ink-primary: #111111;
+  --ink-muted: #5C5850;
 
-  /* Accent Colors — High Contrast Vibrant */
-  --brutal-lime: #c8f135;
-  --brutal-yellow: #ffd60a;
-  --brutal-cyan: #00d4ff;
-  --brutal-pink: #ff4db8;
-  --brutal-purple: #a855f7;
-  --brutal-emerald: #00c47a;
-  --brutal-rose: #ff4d4d;
-  --brutal-orange: #ff8c00;
-  --brutal-blue: #3b82f6;
+  /* Brand & AI */
+  --brand-lime: #C6F135;
+  --ai-violet: #6D28D9;
+  --ai-violet-surface: #F3E8FF;
 
-  /* Shadows — orthogonal only, no blur */
-  --shadow-brutal-sm: 2px 2px 0px 0px #0a0a0a;
-  --shadow-brutal-md: 4px 4px 0px 0px #0a0a0a;
-  --shadow-brutal-lg: 6px 6px 0px 0px #0a0a0a;
-  --shadow-brutal-xl: 8px 8px 0px 0px #0a0a0a;
+  /* Semantic Finance */
+  --sem-income: #0D7A4B;
+  --sem-income-surface: #E6F7EE;
+  --sem-expense: #C92A2A;
+  --sem-expense-surface: #FDECEC;
+  --sem-warning: #825400;
+  --sem-warning-icon: #9A6700;
+  --sem-warning-surface: #FFF4CC;
+  --sem-transfer: #1D4ED8;
+  --sem-transfer-surface: #EFF6FF;
 
-  /* Legacy theme vars (shadcn compat) */
-  --background: #f5f0e8;
-  --secondary-background: #ffffff;
-  --foreground: #0a0a0a;
-  --main-foreground: #0a0a0a;
-  --main: #c8f135;
-  --border: #0a0a0a;
-  --ring: #0a0a0a;
-  --overlay: rgba(10, 10, 10, 0.8);
-  --shadow: 4px 4px 0px 0px #0a0a0a;
+  /* Radius & Shadows — orthogonal right-downward only */
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-sheet: 16px;
+  --radius-pill: 9999px;
+
+  --shadow-brutal-sm: 2px 2px 0px 0px #111111;
+  --shadow-brutal-md: 3px 3px 0px 0px #111111;
+  --shadow-brutal-lg: 4px 4px 0px 0px #111111;
+
+  /* Safe area support for mobile */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
-/* ─── Tailwind v4 Theme Registration ───────────────────────────────────────── */
+/* ─── Tailwind v4 Theme Registration ────────────────────────────────────────── */
 @theme inline {
-  /* Brutal colors */
-  --color-brutal-bg: var(--brutal-bg);
-  --color-brutal-white: var(--brutal-white);
-  --color-brutal-black: var(--brutal-black);
-  --color-brutal-lime: var(--brutal-lime);
-  --color-brutal-yellow: var(--brutal-yellow);
-  --color-brutal-cyan: var(--brutal-cyan);
-  --color-brutal-pink: var(--brutal-pink);
-  --color-brutal-purple: var(--brutal-purple);
-  --color-brutal-emerald: var(--brutal-emerald);
-  --color-brutal-rose: var(--brutal-rose);
-  --color-brutal-orange: var(--brutal-orange);
-  --color-brutal-blue: var(--brutal-blue);
+  /* Surfaces & Ink */
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-card: var(--surface-card);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-backdrop: var(--surface-backdrop);
+  --color-border-divider: var(--border-divider);
+  --color-divider: var(--border-divider);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-muted: var(--ink-muted);
 
-  /* Legacy compat */
-  --color-main: var(--main);
-  --color-background: var(--background);
-  --color-secondary-background: var(--secondary-background);
-  --color-foreground: var(--foreground);
-  --color-main-foreground: var(--main-foreground);
-  --color-border: var(--border);
-  --color-overlay: var(--overlay);
-  --color-ring: var(--ring);
+  /* Brand & AI */
+  --color-brand-lime: var(--brand-lime);
+  --color-ai-violet: var(--ai-violet);
+  --color-ai-violet-surface: var(--ai-violet-surface);
 
-  /* Brutal shadow tokens */
+  /* Semantic Finance */
+  --color-sem-income: var(--sem-income);
+  --color-sem-income-surface: var(--sem-income-surface);
+  --color-sem-expense: var(--sem-expense);
+  --color-sem-expense-surface: var(--sem-expense-surface);
+  --color-sem-warning: var(--sem-warning);
+  --color-sem-warning-icon: var(--sem-warning-icon);
+  --color-sem-warning-surface: var(--sem-warning-surface);
+  --color-sem-transfer: var(--sem-transfer);
+  --color-sem-transfer-surface: var(--sem-transfer-surface);
+
+  /* Typography */
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Radius */
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+  --radius-sheet: var(--radius-sheet);
+  --radius-pill: var(--radius-pill);
+
+  /* Shadows */
   --shadow-brutal-sm: var(--shadow-brutal-sm);
   --shadow-brutal-md: var(--shadow-brutal-md);
   --shadow-brutal-lg: var(--shadow-brutal-lg);
-  --shadow-brutal-xl: var(--shadow-brutal-xl);
-
-  /* Typography */
-  --font-family-sans: "Inter Variable", Inter, sans-serif;
-  --font-weight-base: 500;
-  --font-weight-heading: 800;
-
-  /* Border radius — ALWAYS zero for Neo-Brutalism */
-  --radius-base: 0px;
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-full: 0px;
-
-  /* Spacing tokens */
-  --spacing-boxShadowX: 4px;
-  --spacing-boxShadowY: 4px;
 }
 
-/* ─── Global Base Reset ─────────────────────────────────────────────────────── */
+/* ─── Global Base Styles ────────────────────────────────────────────────────── */
 @layer base {
-  * {
-    border-radius: 0px !important;
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
   }
 
   body {
-    font-family: "Inter Variable", Inter, sans-serif;
-    background-color: var(--brutal-bg);
-    color: var(--brutal-black);
+    font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
     font-weight: 500;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    /* Prevent overscroll bounce on mobile */
     overscroll-behavior: none;
   }
 
@@ -115,22 +114,19 @@
   h4,
   h5,
   h6 {
-    font-weight: 800;
+    font-family: var(--font-display);
+    font-weight: 700;
   }
 
-  /* Safe area support for mobile */
-  :root {
-    --safe-top: env(safe-area-inset-top, 0px);
-    --safe-bottom: env(safe-area-inset-bottom, 0px);
-    --safe-left: env(safe-area-inset-left, 0px);
-    --safe-right: env(safe-area-inset-right, 0px);
+  :focus-visible {
+    outline: 2px solid var(--ink-primary);
+    outline-offset: 2px;
   }
 }
 
-/* ─── Neo-Brutalism Utility Classes ─────────────────────────────────────────── */
+/* ─── Refined Neo-Brutalism Utility Classes ─────────────────────────────────── */
 @layer utilities {
-
-  /* Brutal box shadows */
+  /* Orthogonal shadows */
   .shadow-brutal-sm {
     box-shadow: var(--shadow-brutal-sm);
   }
@@ -143,13 +139,53 @@
     box-shadow: var(--shadow-brutal-lg);
   }
 
-  .shadow-brutal-xl {
-    box-shadow: var(--shadow-brutal-xl);
+  /* Tactile press physics */
+  .tactile-md {
+    box-shadow: var(--shadow-brutal-md);
+    transition: transform 90ms ease, box-shadow 90ms ease, background-color 120ms ease;
   }
 
-  /* Reverse shadow (for press effect) */
-  .shadow-brutal-inset {
-    box-shadow: inset 2px 2px 0px 0px #0a0a0a;
+  .tactile-md:hover:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: var(--shadow-brutal-sm);
+  }
+
+  .tactile-md:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 0px 0px 0px 0px #111111;
+  }
+
+  .tactile-sm {
+    box-shadow: var(--shadow-brutal-sm);
+    transition: transform 90ms ease, box-shadow 90ms ease, background-color 120ms ease;
+  }
+
+  .tactile-sm:hover:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0px 0px #111111;
+  }
+
+  .tactile-sm:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px 0px #111111;
+  }
+
+  .tactile-flat {
+    transition: background-color 120ms ease, transform 90ms ease;
+  }
+
+  .tactile-flat:hover:not(:disabled) {
+    background-color: var(--surface-subtle);
+  }
+
+  .tactile-flat:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  /* Tabular numerals for currency, percentages, and ledger dates */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
   }
 
   /* Safe area padding utilities */
@@ -161,76 +197,6 @@
     padding-bottom: var(--safe-bottom);
   }
 
-  /* Brutal border */
-  .border-brutal {
-    border: 2px solid var(--brutal-black);
-  }
-
-  .border-brutal-3 {
-    border: 3px solid var(--brutal-black);
-  }
-
-  .border-brutal-4 {
-    border: 4px solid var(--brutal-black);
-  }
-
-  /* No rounding enforcement */
-  .no-round {
-    border-radius: 0px !important;
-  }
-
-  /* Full page height accounting for tab bar */
-  .h-screen-tab {
-    height: calc(100dvh - 72px);
-  }
-
-  .min-h-screen-tab {
-    min-height: calc(100dvh - 72px);
-  }
-
-  /* Active press feedback */
-  .brutal-press {
-    transition: box-shadow 80ms ease, transform 80ms ease;
-  }
-
-  .brutal-press:active {
-    box-shadow: 2px 2px 0px 0px #0a0a0a !important;
-    transform: translate(2px, 2px);
-  }
-
-  /* Wallet color cards */
-  .wallet-brutal-lime {
-    background-color: var(--brutal-lime);
-  }
-
-  .wallet-brutal-cyan {
-    background-color: var(--brutal-cyan);
-  }
-
-  .wallet-brutal-yellow {
-    background-color: var(--brutal-yellow);
-  }
-
-  .wallet-brutal-pink {
-    background-color: var(--brutal-pink);
-  }
-
-  .wallet-brutal-purple {
-    background-color: var(--brutal-purple);
-  }
-
-  .wallet-brutal-emerald {
-    background-color: var(--brutal-emerald);
-  }
-
-  .wallet-brutal-rose {
-    background-color: var(--brutal-rose);
-  }
-
-  .wallet-brutal-orange {
-    background-color: var(--brutal-orange);
-  }
-
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -240,7 +206,7 @@
     display: none;
   }
 
-  /* ─── Mascot Animations ─────────────────────────────────────────────── */
+  /* ─── Mascot Animations ───────────────────────────────────────────────────── */
   @keyframes mascot-blink {
     0%, 88%, 100% {
       transform: scaleY(1);
@@ -283,7 +249,7 @@
     animation: mascot-look 1s ease-in-out infinite;
   }
 
-  /* ─── Brutal Step Loading Animation (1 -> 2 -> 3 boxes) ───────────────────── */
+  /* ─── Brutal Step Loading Animation (1 -> 2 -> 3 boxes) ─────────────────── */
   @keyframes brutal-box-step-1 {
     0%, 100% {
       opacity: 1;
@@ -331,5 +297,31 @@
 
   .animate-brutal-box-3 {
     animation: brutal-box-step-3 1.2s ease-in-out infinite;
+  }
+}
+
+/* ─── Reduced Motion Accessibility ──────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .tactile-md,
+  .tactile-sm,
+  .tactile-flat {
+    transition: none;
+  }
+
+  .tactile-md:hover:not(:disabled),
+  .tactile-md:active:not(:disabled),
+  .tactile-sm:hover:not(:disabled),
+  .tactile-sm:active:not(:disabled),
+  .tactile-flat:active:not(:disabled) {
+    transform: none;
+  }
+
+  .animate-mascot-blink,
+  .animate-mascot-bob,
+  .animate-mascot-look,
+  .animate-brutal-box-1,
+  .animate-brutal-box-2,
+  .animate-brutal-box-3 {
+    animation: none;
   }
 }

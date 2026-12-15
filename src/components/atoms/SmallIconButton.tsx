@@ -24,19 +24,19 @@ export const SmallIconButton = forwardRef<HTMLButtonElement, SmallIconButtonProp
     ref
   ) => {
     const baseClass = cn(
-      "flex items-center justify-center border-2 border-brutal-black brutal-press shrink-0 select-none",
-      "disabled:opacity-50 disabled:pointer-events-none transition-all duration-75"
+      "flex items-center justify-center rounded-[6px] border-[1.5px] shrink-0 select-none cursor-pointer",
+      "disabled:opacity-50 disabled:pointer-events-none"
     );
 
     const variants = {
-      lime: "bg-brutal-lime text-brutal-black",
-      rose: "bg-brutal-rose text-white",
-      purple: "bg-brutal-purple text-white border-brutal-purple",
-      cyan: "bg-brutal-cyan text-brutal-black",
-      yellow: "bg-brutal-yellow text-brutal-black",
-      transparent: "bg-transparent",
-      white: "bg-white text-brutal-black",
-      black: "bg-brutal-black text-white",
+      lime: "border-ink-primary bg-brand-lime text-ink-primary",
+      rose: "border-ink-primary bg-sem-expense text-white",
+      purple: "border-ink-primary bg-ai-violet-surface text-ai-violet",
+      cyan: "border-ink-primary bg-[#E5F7FC] text-[#0C5E78]",
+      yellow: "border-ink-primary bg-sem-warning-surface text-sem-warning",
+      transparent: "border-transparent bg-transparent text-ink-primary",
+      white: "border-ink-primary bg-surface-card text-ink-primary",
+      black: "border-ink-primary bg-ink-primary text-white",
     };
 
     const sizes = {
@@ -53,7 +53,7 @@ export const SmallIconButton = forwardRef<HTMLButtonElement, SmallIconButtonProp
       lg: 18,
     };
 
-    const shadowClass = shadow ? "shadow-brutal-sm" : "";
+    const shadowClass = shadow && variant !== "transparent" ? "tactile-sm" : "tactile-flat";
 
     return (
       <button

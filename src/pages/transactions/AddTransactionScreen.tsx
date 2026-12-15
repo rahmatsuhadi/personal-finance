@@ -1,4 +1,4 @@
-import { Maximize, TrendingUp, TrendingDown, ArrowLeftRight, AlertTriangle } from "lucide-react";
+import { Maximize, TrendingUp, TrendingDown, ArrowLeftRight, AlertTriangle, type LucideIcon } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
@@ -11,6 +11,7 @@ import {
 import { ScannerOverlay } from "@/components/molecules";
 import { FormPageTemplate } from "@/components/templates";
 import { getAiConfig } from "@/lib/aiConfig";
+import { getColorToken } from "@/lib/colorMap";
 
 import { cn, formatIDR, formatRupiah, parseCurrency } from "@/lib/utils";
 import { useAddTransactionForm, type TxType } from "@/hooks/useAddTransactionForm";
@@ -22,41 +23,26 @@ const TAB_CONFIG: {
   label: string;
   icon: typeof TrendingUp;
   activeColor: string;
-  btnColor: string;
 }[] = [
   {
     type: "income",
     label: "Pemasukan",
     icon: TrendingUp,
-    activeColor: "bg-brutal-emerald",
-    btnColor: "!bg-brutal-emerald !text-brutal-black",
+    activeColor: "bg-sem-income-surface text-sem-income",
   },
   {
     type: "expense",
     label: "Pengeluaran",
     icon: TrendingDown,
-    activeColor: "bg-brutal-rose",
-    btnColor: "",
+    activeColor: "bg-sem-expense-surface text-sem-expense",
   },
   {
     type: "transfer",
     label: "Transfer",
     icon: ArrowLeftRight,
-    activeColor: "bg-brutal-cyan",
-    btnColor: "!bg-brutal-cyan !text-brutal-black",
+    activeColor: "bg-sem-transfer-surface text-sem-transfer",
   },
 ];
-
-const COLOR_HEX: Record<string, string> = {
-  "brutal-lime": "#c8f135",
-  "brutal-cyan": "#00d4ff",
-  "brutal-yellow": "#ffd60a",
-  "brutal-pink": "#ff4db8",
-  "brutal-purple": "#a855f7",
-  "brutal-emerald": "#00c47a",
-  "brutal-rose": "#ff4d4d",
-  "brutal-orange": "#ff8c00",
-};
 
 // ─── AddTransactionScreen ─────────────────────────────────────────────────────
 
@@ -94,7 +80,7 @@ export function AddTransactionScreen() {
         value: String(w.id),
         label: w.name,
         sublabel: `Saldo: ${formatIDR(w.balance)}`,
-        accentColor: COLOR_HEX[w.colorClass] ?? "#ffd60a",
+        accentColor: getColorToken(w.colorClass).accentHex,
       }));
   }
 
@@ -105,28 +91,29 @@ export function AddTransactionScreen() {
       headerAction={
         isScannerAvailable ? (
           <button
+            type="button"
             onClick={() => form.setScannerOpen(true)}
-            className="flex h-10 w-10 items-center justify-center border-2 border-brutal-lime bg-transparent text-brutal-lime brutal-press"
+            className="flex h-9 w-9 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary bg-brand-lime text-ink-primary tactile-sm cursor-pointer"
             aria-label="Buka scanner AI"
           >
-            <Maximize size={20} strokeWidth={2.5} />
+            <Maximize size={18} strokeWidth={2.5} />
           </button>
         ) : undefined
       }
     >
       {/* ── Type Tabs ───────────────────────────────────────────────────────── */}
-      <div className="flex border-b-2 border-brutal-black divide-x-2 divide-brutal-black">
+      <div className="grid grid-cols-3 gap-2 px-4 pt-3">
         {TAB_CONFIG.map((tab) => {
           const Icon = tab.icon;
           const isActive = form.activeType === tab.type;
           return (
             <button
               key={tab.type}
+              type="button"
               onClick={() => form.handleTypeChange(tab.type)}
               className={cn(
-                "flex flex-1 flex-col items-center justify-center gap-1 py-3",
-                "text-[10px] font-black uppercase tracking-wider brutal-press",
-                isActive ? tab.activeColor : "bg-brutal-bg text-brutal-black/75"
+                "flex flex-col items-center justify-center gap-1 rounded-[8px] border-[1.5px] border-ink-primary py-2.5 text-[11px] font-bold tactile-sm cursor-pointer",
+                isActive ? tab.activeColor : "bg-surface-card text-ink-muted"
               )}
             >
               <Icon size={16} strokeWidth={2.5} />
@@ -137,7 +124,7 @@ export function AddTransactionScreen() {
       </div>
 
       {/* ── Form Content ────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 px-4 pt-5 pb-32">
+      <div className="flex flex-col gap-4 px-4 pt-4 pb-32">
         <BrutalInput
           label="Tanggal"
           type="date"
@@ -179,13 +166,16 @@ export function AddTransactionScreen() {
               value={form.categoryValue}
               selectedValueLabel={form.categoryLabel}
               options={form.categories.map((c) => {
-                const IconComp = (LucideIcons as any)[c.icon || "Tag"];
+                const IconComp =
+                  (LucideIcons as unknown as Record<string, LucideIcon | undefined>)[c.icon || "Tag"] ??
+                  LucideIcons.Tag;
+                const tok = getColorToken(c.colorClass);
                 return {
                   value: c.id,
                   label: c.name,
                   prefix: (
-                    <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center border-2 border-brutal-black", c.colorClass ? `bg-${c.colorClass}` : "bg-brutal-yellow")}>
-                      <IconComp size={14} strokeWidth={2.5} className="text-white" />
+                    <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary", tok.surfaceClass)}>
+                      <IconComp size={14} strokeWidth={2.5} className={tok.inkClass} />
                     </div>
                   )
                 };
@@ -251,18 +241,24 @@ export function AddTransactionScreen() {
             />
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider">
-                Biaya Transfer / Admin <span className="normal-case font-medium opacity-50">(opsional)</span>
+              <label
+                htmlFor="tx-transfer-fee"
+                className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted"
+              >
+                Biaya Transfer / Admin <span className="normal-case font-medium opacity-75">(opsional)</span>
               </label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-black text-brutal-black/50">Rp</span>
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm font-bold text-ink-muted">
+                  Rp
+                </span>
                 <input
+                  id="tx-transfer-fee"
                   type="text"
                   inputMode="numeric"
                   placeholder="0"
                   value={form.transferFee}
                   onChange={(e) => form.setTransferFee(formatRupiah(e.target.value))}
-                  className="w-full border-2 border-brutal-black bg-brutal-white pl-10 pr-4 py-3 text-sm font-medium shadow-brutal-md outline-none focus:shadow-brutal-sm transition-all duration-75"
+                  className="w-full rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card pl-10 pr-3.5 py-2.5 font-mono text-sm font-medium text-ink-primary tabular-nums placeholder:text-ink-muted/60 shadow-brutal-sm outline-none transition-all duration-75 focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[1px_1px_0px_0px_#111111]"
                 />
               </div>
             </div>
@@ -270,24 +266,28 @@ export function AddTransactionScreen() {
         )}
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold uppercase tracking-wider">
-            Catatan <span className="normal-case font-medium opacity-50">(opsional)</span>
+          <label
+            htmlFor="tx-notes"
+            className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted"
+          >
+            Catatan <span className="normal-case font-medium opacity-75">(opsional)</span>
           </label>
           <textarea
+            id="tx-notes"
             rows={3}
             placeholder="Tulis catatan tambahan..."
             value={form.notes}
             onChange={(e) => form.setNotes(e.target.value)}
-            className="w-full border-2 border-brutal-black bg-brutal-white px-4 py-3 text-sm font-medium placeholder:text-brutal-black/40 shadow-brutal-md outline-none resize-none focus:shadow-brutal-sm transition-all duration-75"
+            className="w-full rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card px-3.5 py-2.5 text-sm font-medium text-ink-primary placeholder:text-ink-muted/60 shadow-brutal-sm outline-none resize-none transition-all duration-75 focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[1px_1px_0px_0px_#111111]"
           />
         </div>
 
         {overdraftWarning && (
-          <div className="flex items-start gap-2.5 border-2 border-brutal-black bg-brutal-yellow p-3 shadow-brutal-sm">
-            <AlertTriangle size={16} strokeWidth={2.5} className="shrink-0 mt-0.5 text-brutal-black" />
-            <p className="text-xs font-bold leading-snug text-brutal-black">
+          <div className="flex items-start gap-2.5 rounded-[8px] border-[1.5px] border-ink-primary bg-sem-warning-surface p-3 shadow-brutal-sm text-sem-warning">
+            <AlertTriangle size={16} strokeWidth={2.5} className="shrink-0 mt-0.5 text-sem-warning-icon" />
+            <p className="text-xs font-bold leading-snug">
               Peringatan Saldo Minus: Saldo &ldquo;{overdraftWarning.walletName}&rdquo; akan menjadi{" "}
-              <span className="font-black text-brutal-rose">
+              <span className="font-mono font-bold text-sem-expense tabular-nums">
                 {formatIDR(overdraftWarning.projected)}
               </span>
               . Pastikan nominal dan dompet sudah benar.
@@ -301,7 +301,6 @@ export function AddTransactionScreen() {
           fullWidth
           onClick={form.handleSubmit}
           disabled={form.isLoading}
-          className={activeTab.btnColor}
         >
           {form.isLoading ? "Menyimpan..." : `Simpan ${activeTab.label}`}
         </BrutalButton>

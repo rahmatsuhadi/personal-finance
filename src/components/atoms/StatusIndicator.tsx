@@ -14,26 +14,26 @@ export function StatusIndicator({
   className,
 }: StatusIndicatorProps) {
   const dotColors = {
-    success: "bg-brutal-emerald border-brutal-black",
-    warning: "bg-brutal-yellow border-brutal-black",
-    error: "bg-brutal-rose border-brutal-black",
-    info: "bg-brutal-cyan border-brutal-black",
-    offline: "bg-brutal-black/30 border-brutal-black/40",
-    idle: "bg-brutal-lime/60 border-brutal-black/40",
-    syncing: "bg-brutal-yellow border-brutal-black",
+    success: "bg-sem-income",
+    warning: "bg-[#D97706]",
+    error: "bg-sem-expense",
+    info: "bg-sem-transfer",
+    offline: "bg-ink-muted/40",
+    idle: "bg-brand-lime",
+    syncing: "bg-[#D97706]",
   };
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <div
         className={cn(
-          "h-2 w-2 border rounded-full shrink-0",
+          "h-2.5 w-2.5 rounded-full border-[1.5px] border-ink-primary shrink-0",
           dotColors[status],
           pulse || status === "syncing" ? "animate-pulse" : ""
         )}
       />
       {label && (
-        <span className="text-[10px] font-bold uppercase tracking-wider">
+        <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">
           {label}
         </span>
       )}

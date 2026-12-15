@@ -17,12 +17,12 @@ export function AmountInput({
     <div className="flex flex-col gap-1.5">
       <label
         htmlFor="tx-amount"
-        className="text-xs font-bold uppercase tracking-wider text-brutal-black"
+        className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted"
       >
         Nominal (Rp)
       </label>
       <div className="relative">
-        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-black text-brutal-black/50">
+        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm font-bold text-ink-muted">
           Rp
         </span>
         <input
@@ -34,16 +34,17 @@ export function AmountInput({
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
           className={cn(
-            "w-full border-2 border-brutal-black bg-brutal-white pl-10 pr-4 py-3",
-            "text-sm font-medium shadow-brutal-md outline-none",
-            "focus:shadow-brutal-sm focus:translate-x-[2px] focus:translate-y-[2px] transition-all duration-75",
-            error && "border-brutal-rose",
-            disabled && "bg-brutal-black/5 opacity-80 cursor-not-allowed"
+            "w-full rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card pl-10 pr-3.5 py-2.5",
+            "font-mono text-base font-bold text-ink-primary tabular-nums placeholder:text-ink-muted/60",
+            "shadow-brutal-sm outline-none transition-all duration-75",
+            "focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[1px_1px_0px_0px_#111111]",
+            error && "border-sem-expense",
+            disabled && "bg-surface-subtle text-ink-muted cursor-not-allowed"
           )}
         />
       </div>
       {error && (
-        <p className="text-xs font-bold text-brutal-rose">{error}</p>
+        <p className="text-xs font-bold text-sem-expense">{error}</p>
       )}
     </div>
   );

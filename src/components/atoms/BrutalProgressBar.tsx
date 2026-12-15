@@ -8,16 +8,27 @@ interface BrutalProgressBarProps {
 
 export function BrutalProgressBar({ percentage, status, className }: BrutalProgressBarProps) {
   const boundedPercentage = Math.min(100, Math.max(0, percentage));
-  
-  let colorClass = "bg-brutal-lime";
-  if (status === "warning") colorClass = "bg-brutal-yellow";
-  else if (status === "critical") colorClass = "bg-brutal-rose";
+
+  const fillColors: Record<BrutalProgressBarProps["status"], string> = {
+    safe: "bg-sem-income",
+    warning: "bg-[#D97706]",
+    critical: "bg-sem-expense",
+  };
 
   return (
-    <div className={cn("w-full h-4 border-2 border-brutal-black bg-brutal-white flex", className)}>
+    <div
+      className={cn(
+        "w-full h-3.5 rounded-full border-[1.5px] border-ink-primary bg-surface-subtle overflow-hidden flex",
+        className
+      )}
+    >
       {boundedPercentage > 0 && (
-        <div 
-          className={cn("h-full", colorClass, boundedPercentage < 100 && "border-r-2 border-brutal-black")} 
+        <div
+          className={cn(
+            "h-full",
+            fillColors[status],
+            boundedPercentage < 100 && "border-r-[1.5px] border-ink-primary"
+          )}
           style={{ width: `${boundedPercentage}%` }}
         />
       )}

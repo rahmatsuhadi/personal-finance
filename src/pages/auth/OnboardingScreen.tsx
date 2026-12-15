@@ -5,14 +5,14 @@ export function OnboardingScreen() {
   const form = useOnboardingForm();
 
   return (
-    <div className="flex h-dvh flex-col bg-brutal-bg overflow-y-auto">
+    <div className="flex h-dvh flex-col bg-surface-canvas overflow-y-auto">
       {/* Hero Block */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-12">
         {/* Brand Logo & Feature Pills */}
         <OnboardingHeader />
 
         {/* Divider */}
-        <div className="w-full border-t-4 border-brutal-black mb-8" />
+        <div className="w-full max-w-sm border-t-[1.5px] border-divider mb-6" />
 
         {/* Local Setup Form */}
         <OnboardingForm
@@ -29,12 +29,9 @@ export function OnboardingScreen() {
       </div>
 
       {/* Bottom decoration stripe */}
-      <div className="flex h-3 border-t-2 border-brutal-black">
-        <div className="flex-1 bg-brutal-lime" />
-        <div className="flex-1 bg-brutal-cyan" />
-        <div className="flex-1 bg-brutal-yellow" />
-        <div className="flex-1 bg-brutal-pink" />
-        <div className="flex-1 bg-brutal-purple" />
+      <div className="flex h-2 border-t-[1.5px] border-ink-primary">
+        <div className="flex-[7] bg-brand-lime" />
+        <div className="flex-[3] bg-ink-primary" />
       </div>
     </div>
   );

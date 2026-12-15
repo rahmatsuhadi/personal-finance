@@ -21,10 +21,10 @@ export function OnboardingForm({
   return (
     <div className="w-full max-w-sm flex flex-col gap-6">
       <div>
-        <p className="text-xl font-black uppercase tracking-tight mb-1">
+        <p className="font-display text-xl font-bold tracking-tight text-ink-primary mb-1">
           Hei, Siapa Namamu?
         </p>
-        <p className="text-sm text-brutal-black/60 font-medium">
+        <p className="text-sm text-ink-muted font-medium">
           Masukkan nama panggilanmu untuk memulai tanpa akun.
         </p>
       </div>
@@ -43,7 +43,7 @@ export function OnboardingForm({
 
       <BrutalButton
         id="onboarding-submit"
-        variant="accent"
+        variant="primary"
         size="lg"
         fullWidth
         onClick={onSubmit}
@@ -55,7 +55,7 @@ export function OnboardingForm({
         </span>
       </BrutalButton>
 
-      <p className="text-center text-[11px] font-medium text-brutal-black/50">
+      <p className="text-center text-[11px] font-medium text-ink-muted">
         Data disimpan secara lokal di perangkatmu (offline-first).
       </p>
     </div>

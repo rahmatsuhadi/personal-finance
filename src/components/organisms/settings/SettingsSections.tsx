@@ -16,49 +16,51 @@ export function DataManagementSection({
   onBillingStartDayChange,
 }: SettingsSectionProps) {
   return (
-    <div className="p-4 space-y-3">
-      <p className="text-xs font-bold uppercase tracking-wider opacity-60 mb-3">
+    <div className="px-4 space-y-2.5">
+      <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
         Manajemen Data
       </p>
       <button
+        type="button"
         onClick={onCategoriesClick}
-        className="w-full border-2 border-brutal-black bg-brutal-white p-4 flex items-center justify-between brutal-press shadow-brutal-sm"
+        className="w-full rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3.5 flex items-center justify-between tactile-sm cursor-pointer"
       >
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 bg-brutal-cyan border-2 border-brutal-black flex items-center justify-center">
+          <div className="h-10 w-10 shrink-0 rounded-[6px] border-[1.5px] border-ink-primary bg-[#E5F7FC] text-[#0C5E78] flex items-center justify-center">
             <Tags size={18} strokeWidth={2.5} />
           </div>
           <div className="text-left">
-            <p className="text-sm font-bold uppercase">Kelola Kategori</p>
-            <p className="text-xs text-brutal-black/60">Ubah, tambah, atau hapus kategori</p>
+            <p className="text-sm font-bold text-ink-primary">Kelola Kategori</p>
+            <p className="text-xs text-ink-muted">Ubah, tambah, atau hapus kategori</p>
           </div>
         </div>
       </button>
 
       <button
+        type="button"
         onClick={onBudgetsClick}
-        className="w-full border-2 border-brutal-black bg-brutal-white p-4 flex items-center justify-between brutal-press shadow-brutal-sm"
+        className="w-full rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3.5 flex items-center justify-between tactile-sm cursor-pointer"
       >
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 bg-brutal-orange border-2 border-brutal-black flex items-center justify-center">
+          <div className="h-10 w-10 shrink-0 rounded-[6px] border-[1.5px] border-ink-primary bg-[#FFF1E5] text-[#9A3412] flex items-center justify-center">
             <Target size={18} strokeWidth={2.5} />
           </div>
           <div className="text-left">
-            <p className="text-sm font-bold uppercase">Atur Anggaran</p>
-            <p className="text-xs text-brutal-black/60">Kelola target pengeluaran kategori</p>
+            <p className="text-sm font-bold text-ink-primary">Atur Anggaran</p>
+            <p className="text-xs text-ink-muted">Kelola target pengeluaran kategori</p>
           </div>
         </div>
       </button>
 
       {onBillingStartDayChange && (
-        <div className="w-full border-2 border-brutal-black bg-brutal-white p-4 flex items-center justify-between gap-3 shadow-brutal-sm">
+        <div className="w-full rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3.5 flex items-center justify-between gap-3 shadow-brutal-sm">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="h-10 w-10 shrink-0 bg-brutal-yellow border-2 border-brutal-black flex items-center justify-center">
+            <div className="h-10 w-10 shrink-0 rounded-[6px] border-[1.5px] border-ink-primary bg-sem-warning-surface text-sem-warning flex items-center justify-center">
               <CalendarClock size={18} strokeWidth={2.5} />
             </div>
             <div className="text-left min-w-0">
-              <p className="text-sm font-bold uppercase">Siklus Bulanan</p>
-              <p className="text-xs text-brutal-black/60 truncate">
+              <p className="text-sm font-bold text-ink-primary">Siklus Bulanan</p>
+              <p className="text-xs text-ink-muted truncate">
                 {activeCycleLabel ?? `Mulai tanggal ${billingStartDay}`}
               </p>
             </div>
@@ -68,7 +70,7 @@ export function DataManagementSection({
             aria-label="Pilih tanggal mulai siklus"
             value={billingStartDay}
             onChange={(e) => onBillingStartDayChange(Number(e.target.value))}
-            className="border-2 border-brutal-black bg-brutal-lime px-2.5 py-1.5 text-xs font-black uppercase shadow-brutal-sm outline-none cursor-pointer shrink-0"
+            className="rounded-[6px] border-[1.5px] border-ink-primary bg-brand-lime px-2.5 py-1.5 text-xs font-bold text-ink-primary shadow-brutal-sm outline-none cursor-pointer shrink-0"
           >
             {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
               <option key={d} value={d}>
@@ -96,32 +98,34 @@ export function BackupRestoreSection({
   isImporting,
 }: BackupRestoreSectionProps) {
   return (
-    <div className="p-4 bg-brutal-bg">
-      <p className="text-xs font-bold uppercase tracking-wider opacity-60 mb-3">
+    <div className="px-4">
+      <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted mb-2.5">
         Backup & Pemulihan
       </p>
       <div className="grid grid-cols-2 gap-3">
         <button
+          type="button"
           onClick={onExport}
           disabled={isExporting}
-          className="border-2 border-brutal-black bg-brutal-lime p-4 flex flex-col items-center gap-2 brutal-press shadow-brutal-sm disabled:opacity-50"
+          className="rounded-[8px] border-[1.5px] border-ink-primary bg-brand-lime text-ink-primary p-4 flex flex-col items-center gap-2 tactile-sm cursor-pointer disabled:opacity-50"
         >
-          <Download size={24} strokeWidth={2.5} />
+          <Download size={22} strokeWidth={2.5} />
           <div className="text-center">
-            <p className="text-xs font-black uppercase">Ekspor Data</p>
-            <p className="text-[10px] opacity-70">Simpan ke JSON</p>
+            <p className="text-xs font-bold">Ekspor Data</p>
+            <p className="text-[11px] font-medium text-ink-primary/75">Simpan ke JSON</p>
           </div>
         </button>
 
         <button
+          type="button"
           onClick={onImport}
           disabled={isImporting}
-          className="border-2 border-brutal-black bg-brutal-yellow p-4 flex flex-col items-center gap-2 brutal-press shadow-brutal-sm disabled:opacity-50"
+          className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card text-ink-primary p-4 flex flex-col items-center gap-2 tactile-sm cursor-pointer disabled:opacity-50"
         >
-          <Upload size={24} strokeWidth={2.5} />
+          <Upload size={22} strokeWidth={2.5} />
           <div className="text-center">
-            <p className="text-xs font-black uppercase">Impor Data</p>
-            <p className="text-[10px] opacity-70">Muat dari file</p>
+            <p className="text-xs font-bold">Impor Data</p>
+            <p className="text-[11px] font-medium text-ink-muted">Muat dari file</p>
           </div>
         </button>
       </div>

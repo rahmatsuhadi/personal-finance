@@ -9,18 +9,7 @@ import {
   getYearRangeForDate,
   shiftCycleDate,
 } from "@/lib/dateCycle";
-
-const CHART_COLORS = [
-  "#c8f135", // lime
-  "#00d4ff", // cyan
-  "#ffd60a", // yellow
-  "#ff4db8", // pink
-  "#a855f7", // purple
-  "#00c47a", // emerald
-  "#ff4d4d", // rose
-  "#ff8c00", // orange
-  "#3b82f6", // blue
-];
+import { COLOR_OPTIONS, getColorToken } from "@/lib/colorMap";
 
 export type Period = "month" | "year";
 
@@ -98,7 +87,7 @@ export function useStatisticsData(period: Period, offset = 0) {
   const expenseDeltaPercent = calcDeltaPercent(expenseTotal, prevExpenseTotal);
 
   // ── Expense by Category with Drill-down & MoM ─────────────────────────────
-  const catNameById = new Map(categories.map((c) => [c.id, c.name]));
+  const catById = new Map(categories.map((c) => [c.id, c]));
 
   const prevCatMap = new Map<string, number>();
   prevTransactions
@@ -122,10 +111,11 @@ export function useStatisticsData(period: Period, offset = 0) {
   const slices: PieSlice[] = Array.from(currCatMap.entries())
     .sort(([, a], [, b]) => b.value - a.value)
     .map(([categoryId, entry], i) => {
-      const label =
-        categoryId !== "__uncategorized__"
-          ? catNameById.get(categoryId) ?? "Tanpa Kategori"
-          : "Tanpa Kategori";
+      const cat = categoryId !== "__uncategorized__" ? catById.get(categoryId) : undefined;
+      const label = cat?.name ?? "Tanpa Kategori";
+      const color = cat?.colorClass
+        ? getColorToken(cat.colorClass).accentHex
+        : COLOR_OPTIONS[i % COLOR_OPTIONS.length].accentHex;
       const prevValue = prevCatMap.get(categoryId) ?? 0;
       const count = entry.txs.length;
       const sortedTxs = [...entry.txs].sort((a, b) => b.date.localeCompare(a.date));
@@ -138,7 +128,7 @@ export function useStatisticsData(period: Period, offset = 0) {
         average: count > 0 ? Math.round(entry.value / count) : 0,
         prevValue,
         deltaPercent: calcDeltaPercent(entry.value, prevValue),
-        color: CHART_COLORS[i % CHART_COLORS.length],
+        color,
         percentage: expenseTotal > 0 ? (entry.value / expenseTotal) * 100 : 0,
         transactions: sortedTxs,
       };
