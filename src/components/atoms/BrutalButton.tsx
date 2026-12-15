@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 // ─── Brutal Button Atom ───────────────────────────────────────────────────────
 
 interface BrutalButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "accent" | "ghost" | "danger";
+  variant?: "primary" | "accent" | "dark" | "secondary" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
 }
@@ -23,23 +23,27 @@ export const BrutalButton = forwardRef<HTMLButtonElement, BrutalButtonProps>(
     ref
   ) => {
     const baseClass =
-      "inline-flex items-center justify-center font-bold border-2 border-brutal-black transition-all duration-75 select-none brutal-press disabled:opacity-50 disabled:pointer-events-none";
+      "inline-flex items-center justify-center gap-1.5 rounded-[8px] border-[1.5px] font-sans font-bold select-none cursor-pointer disabled:opacity-50 disabled:pointer-events-none";
 
     const variants = {
       primary:
-        "bg-brutal-black text-white shadow-brutal-md hover:shadow-brutal-sm",
+        "border-ink-primary bg-brand-lime text-ink-primary tactile-md",
       accent:
-        "bg-brutal-lime text-brutal-black shadow-brutal-md hover:shadow-brutal-sm",
-      ghost:
-        "bg-transparent text-brutal-black shadow-brutal-md hover:shadow-brutal-sm",
+        "border-ink-primary bg-brand-lime text-ink-primary tactile-md",
+      dark:
+        "border-ink-primary bg-ink-primary text-white tactile-md",
+      secondary:
+        "border-ink-primary bg-surface-card text-ink-primary tactile-md",
       danger:
-        "bg-brutal-rose text-white shadow-brutal-md hover:shadow-brutal-sm",
+        "border-ink-primary bg-sem-expense text-white tactile-md",
+      ghost:
+        "border-transparent bg-transparent text-ink-primary tactile-flat",
     };
 
     const sizes = {
       sm: "px-3 py-1.5 text-xs",
-      md: "px-5 py-3 text-sm",
-      lg: "px-6 py-4 text-base",
+      md: "px-4 py-2.5 text-sm",
+      lg: "px-5 py-3.5 text-sm",
     };
 
     return (

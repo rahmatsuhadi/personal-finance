@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { ParsedTransaction } from "@/types";
+import { getAiConfig } from "@/lib/aiConfig";
 import { Mascot } from "@/components/atoms/Mascot";
 
 import MessageBubble from "@/components/molecules/chat-ai/MessageBubble";
@@ -9,59 +12,82 @@ import { ChatInputBar } from "@/components/molecules/chat-ai/ChatInputBar";
 import { useChatHistory } from "@/hooks/useChatHistory";
 
 const RECOMMENDED_PROMPTS = [
-  "Berapa transaksi hari ini?",
+  "Mana pengeluaran paling boros?",
+  "Rangkuman keuangan bulan ini",
+  "Estimasi pengeluaran akhir bulan",
+  "List pengeluaran di atas 50rb",
+  "Cek status budgetku",
   "Total saldo dompetku",
-  "Pengeluaran bulan ini",
-  "Pemasukan bulan ini",
-  "Pengeluaran terbesar",
-  "Tips hemat uang",
 ];
 
 export function AIChatbotScreen() {
   const navigate = useNavigate();
   const chat = useChatHistory();
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
 
-  const handleEdit = (tx: any) => {
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  const aiConfig = getAiConfig();
+  const hasCloudAi = Boolean(aiConfig.enabled && aiConfig.apiKey.trim());
+
+  const statusLabel = chat.isTyping
+    ? "Sedang berpikir..."
+    : !isOnline
+      ? "Mode Offline • Data Lokal"
+      : hasCloudAi
+        ? "Online • Lokal + Cloud AI"
+        : "Mode Lokal • Data Valid";
+
+  const statusClass = chat.isTyping
+    ? "text-ai-violet animate-pulse"
+    : !isOnline
+      ? "text-sem-warning"
+      : "text-ink-muted";
+
+  const handleEdit = (tx: ParsedTransaction) => {
     navigate("/add", { state: { initialTx: tx } });
   };
 
   return (
-    <div className="flex flex-col h-dvh bg-brutal-bg">
-      {/* Header Maskot Luna & Status (Neo-Brutalism) */}
-      <header
-        className={cn(
-          "sticky top-0 z-50 flex items-center justify-between border-b-4 border-brutal-black px-4",
-          "bg-brutal-white pt-[calc(var(--safe-top)+12px)] pb-3"
-        )}
-      >
+    <div className="flex flex-col h-dvh bg-surface-canvas">
+      {/* Header Maskot Luna & Status */}
+      <header className="sticky top-0 z-50 flex items-center justify-between border-b-[1.5px] border-ink-primary bg-surface-card px-4 pt-[calc(var(--safe-top)+12px)] pb-3">
         <div className="flex items-center gap-3 min-w-0">
           <Mascot isThinking={chat.isTyping} size="md" />
           <div className="flex flex-col min-w-0">
-            <h1 className="text-base font-black uppercase tracking-wider text-brutal-black leading-tight truncate">
+            <h1 className="font-display text-base font-bold text-ink-primary leading-tight truncate">
               Luna
             </h1>
             <span
               className={cn(
-                "text-xs font-bold leading-none mt-0.5",
-                chat.isTyping ? "text-brutal-purple animate-pulse" : "text-neutral-500"
+                "text-[11px] font-semibold leading-none mt-0.5",
+                statusClass
               )}
             >
-              {chat.isTyping ? "Sedang berpikir..." : "Online"}
+              {statusLabel}
             </span>
           </div>
         </div>
 
         {/* Tombol Tutup Chat */}
         <button
+          type="button"
           onClick={() => navigate(-1)}
-          className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center",
-            "border-2 border-brutal-black bg-brutal-white",
-            "shadow-brutal-sm brutal-press cursor-pointer"
-          )}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card text-ink-primary tactile-sm cursor-pointer"
           aria-label="Tutup Chat"
         >
-          <X size={18} strokeWidth={2.5} className="text-brutal-black" />
+          <X size={18} strokeWidth={2.5} />
         </button>
       </header>
 
@@ -83,15 +109,13 @@ export function AIChatbotScreen() {
 
       {/* Recommended Prompts */}
       {chat.messages.length <= 2 && !chat.isTyping && (
-        <div className="flex gap-2 overflow-x-auto px-4 pb-3 no-scrollbar">
+        <div className="flex gap-2 overflow-x-auto px-4 pt-1 pb-3 no-scrollbar">
           {RECOMMENDED_PROMPTS.map((prompt) => (
             <button
               key={prompt}
+              type="button"
               onClick={() => chat.sendMessage(prompt)}
-              className={cn(
-                "shrink-0 border-2 border-brutal-black bg-brutal-white px-3 py-2",
-                "text-xs font-bold brutal-press shadow-brutal-sm whitespace-nowrap"
-              )}
+              className="shrink-0 rounded-full border-[1.5px] border-ink-primary bg-surface-card px-3 py-1.5 text-xs font-bold text-ink-primary tactile-sm whitespace-nowrap cursor-pointer"
             >
               {prompt}
             </button>

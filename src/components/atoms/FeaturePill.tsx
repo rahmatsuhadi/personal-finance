@@ -17,14 +17,14 @@ export function FeaturePill({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 border-2 border-brutal-black px-3 py-2",
-        "shadow-brutal-sm",
+        "inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink-primary px-3 py-1.5",
+        "shadow-brutal-sm text-ink-primary",
         color,
         className
       )}
     >
       <Icon size={14} strokeWidth={2.5} />
-      <span className="text-xs font-bold uppercase tracking-wider">{label}</span>
+      <span className="text-[11px] font-bold tracking-[0.02em]">{label}</span>
     </div>
   );
 }

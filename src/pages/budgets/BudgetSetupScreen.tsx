@@ -3,11 +3,12 @@ import { AppHeader, ConfirmModal, SmallIconButton, EmptyState } from "@/componen
 import { useBudgets } from "@/hooks/useBudgets";
 import { useCategories } from "@/hooks/useCategories";
 import { formatIDR } from "@/lib/utils";
-import { Plus, Pencil, Trash2, Target } from "lucide-react";
+import { Plus, Pencil, Trash2, Target, type LucideIcon } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 import type { Budget } from "@/db/db";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { getColorToken } from "@/lib/colorMap";
 import { toast } from "sonner";
 
 export function BudgetSetupScreen() {
@@ -32,10 +33,9 @@ export function BudgetSetupScreen() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-brutal-bg">
+    <div className="flex flex-col h-full bg-surface-canvas">
       <AppHeader
         title="Atur Anggaran"
-        bgColor="bg-brutal-orange"
         onBack={() => navigate(-1)}
         action={
           <SmallIconButton
@@ -48,43 +48,50 @@ export function BudgetSetupScreen() {
         }
       />
 
-
       <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 pb-24">
         {budgets.length === 0 ? (
           <EmptyState
             icon={Target}
             title="Belum ada anggaran"
             description="Buat anggaran untuk membatasi pengeluaran per kategori."
-            bgColor="bg-brutal-orange"
+            bgColor="bg-sem-warning-surface"
           />
         ) : (
           budgets.map((budget) => {
             const catIds = budget.categoryIds || [];
             const cat = catIds.length > 0 ? expenseCategories.find((c) => c.id === catIds[0]) : null;
-
-            const IconComp = cat?.icon ? (LucideIcons as any)[cat.icon] : LucideIcons.Target;
+            const tok = getColorToken(cat?.colorClass);
+            const IconComp =
+              (LucideIcons as unknown as Record<string, LucideIcon | undefined>)[
+                cat?.icon || "Target"
+              ] ?? LucideIcons.Target;
 
             return (
               <div
                 key={budget.id}
-                className="flex items-center gap-3 border-2 border-brutal-black bg-brutal-white p-3 shadow-brutal-sm"
+                className="flex items-center gap-3 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3.5 shadow-brutal-sm"
               >
                 <div
                   className={cn(
-                    "flex h-12 w-12 shrink-0 items-center justify-center border-2 border-brutal-black",
-                    cat?.colorClass ? `bg-${cat.colorClass}` : "bg-brutal-yellow"
+                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border-[1.5px] border-ink-primary",
+                    tok.surfaceClass
                   )}
                 >
-                  {IconComp && <IconComp size={20} strokeWidth={2.5} className="text-white" />}
+                  <IconComp size={20} strokeWidth={2.5} className={tok.inkClass} />
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold truncate">{budget.name || cat?.name || "Anggaran"}</p>
-                  <p className="text-[10px] font-bold text-brutal-black/60 truncate uppercase tracking-widest mt-0.5">
+                  <p className="text-sm font-bold text-ink-primary truncate">
+                    {budget.name || cat?.name || "Anggaran"}
+                  </p>
+                  <p className="text-[11px] font-semibold text-ink-muted truncate mt-0.5">
                     {catIds.length} Kategori
                   </p>
-                  <p className="text-xs font-bold text-brutal-rose mt-1">
-                    {formatIDR(budget.amount)} <span className="font-medium text-brutal-black/60">/ {cycleLabels[budget.cycle]}</span>
+                  <p className="font-mono text-xs font-bold text-sem-expense tabular-nums mt-1">
+                    {formatIDR(budget.amount)}{" "}
+                    <span className="font-sans font-medium text-ink-muted">
+                      / {cycleLabels[budget.cycle]}
+                    </span>
                   </p>
                 </div>
 

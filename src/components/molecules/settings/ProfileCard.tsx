@@ -10,23 +10,23 @@ export interface ProfileCardProps {
 
 export function ProfileCard({ name, onLogout, className }: ProfileCardProps) {
   return (
-    <div className={cn("p-4", className)}>
-      <p className="text-xs font-bold uppercase tracking-wider opacity-60 mb-3">
+    <div className={cn("px-4", className)}>
+      <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted mb-2.5">
         Profil Pengguna
       </p>
-      <div className="border-2 border-brutal-black bg-brutal-white p-4 shadow-brutal-md">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center border-2 border-brutal-black bg-brutal-yellow shadow-brutal-sm">
-            <span className="text-2xl font-black">
-              {name?.charAt(0).toUpperCase() ?? "?"}
-            </span>
+      <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-4 shadow-brutal-md">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[8px] border-[1.5px] border-ink-primary bg-brand-lime shadow-brutal-sm font-display text-xl font-bold text-ink-primary">
+            {name?.charAt(0).toUpperCase() ?? "?"}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider opacity-60">Nama</p>
-            <p className="text-xl font-black truncate">{name}</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">
+              Nama
+            </p>
+            <p className="font-display text-lg font-bold text-ink-primary truncate">{name}</p>
           </div>
         </div>
-        <div className="mt-4 pt-4 border-t-2 border-brutal-black">
+        <div className="mt-4 pt-3.5 border-t border-divider">
           <BrutalButton
             variant="danger"
             size="sm"

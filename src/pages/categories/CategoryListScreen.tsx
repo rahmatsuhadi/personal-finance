@@ -3,11 +3,12 @@ import { AppHeader, ConfirmModal, SmallIconButton, EmptyState } from "@/componen
 import { useCategories } from "@/hooks/useCategories";
 import { CategoryFormModal } from "@/components/molecules";
 import { cn } from "@/lib/utils";
-import { Plus, Pencil, Trash2, Tag } from "lucide-react";
+import { Plus, Pencil, Trash2, Tag, type LucideIcon } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 import type { Category } from "@/db/db";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { getColorToken } from "@/lib/colorMap";
 
 export function CategoryListScreen() {
   const navigate = useNavigate();
@@ -39,11 +40,10 @@ export function CategoryListScreen() {
   }
 
   return (
-    <div className="flex flex-col h-full bg-brutal-bg">
+    <div className="flex flex-col h-full bg-surface-canvas">
       {/* Header */}
       <AppHeader
         title="Kelola Kategori"
-        bgColor="bg-brutal-orange"
         onBack={() => navigate(-1)}
         action={
           <SmallIconButton
@@ -57,25 +57,27 @@ export function CategoryListScreen() {
       />
 
       {/* Tabs */}
-      <div className="flex border-b-2 border-brutal-black divide-x-2 divide-brutal-black bg-brutal-bg z-10">
+      <div className="grid grid-cols-2 gap-2 px-4 pt-3">
         <button
+          type="button"
           onClick={() => setActiveTab("expense")}
           className={cn(
-            "flex-1 py-3 text-sm font-black uppercase tracking-wider brutal-press",
+            "rounded-[8px] border-[1.5px] border-ink-primary py-2.5 text-xs font-bold tactile-sm cursor-pointer",
             activeTab === "expense"
-              ? "bg-brutal-black text-brutal-rose"
-              : "bg-brutal-bg text-brutal-black"
+              ? "bg-sem-expense-surface text-sem-expense"
+              : "bg-surface-card text-ink-muted"
           )}
         >
           Pengeluaran
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab("income")}
           className={cn(
-            "flex-1 py-3 text-sm font-black uppercase tracking-wider brutal-press",
+            "rounded-[8px] border-[1.5px] border-ink-primary py-2.5 text-xs font-bold tactile-sm cursor-pointer",
             activeTab === "income"
-              ? "bg-brutal-black text-brutal-emerald"
-              : "bg-brutal-bg text-brutal-black"
+              ? "bg-sem-income-surface text-sem-income"
+              : "bg-surface-card text-ink-muted"
           )}
         >
           Pemasukan
@@ -89,30 +91,34 @@ export function CategoryListScreen() {
             icon={Tag}
             title="Belum ada kategori"
             description="Tap ikon tambah di kanan atas untuk membuat kategori baru."
-            bgColor="bg-brutal-cyan"
+            bgColor="bg-[#E5F7FC]"
           />
         ) : (
           activeCategories.map((cat) => {
-            const IconComp = cat.icon ? (LucideIcons as any)[cat.icon] : LucideIcons.Tag;
+            const tok = getColorToken(cat.colorClass);
+            const IconComp =
+              (LucideIcons as unknown as Record<string, LucideIcon | undefined>)[
+                cat.icon || "Tag"
+              ] ?? LucideIcons.Tag;
 
             return (
               <div
                 key={cat.id}
-                className="flex items-center gap-3 border-2 border-brutal-black bg-brutal-white p-3 shadow-brutal-sm"
+                className="flex items-center gap-3 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3 shadow-brutal-sm"
               >
                 {/* Icon Box */}
                 <div
                   className={cn(
-                    "flex h-12 w-12 shrink-0 items-center justify-center border-2 border-brutal-black",
-                    cat.colorClass ? `bg-${cat.colorClass}` : "bg-brutal-yellow"
+                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border-[1.5px] border-ink-primary",
+                    tok.surfaceClass
                   )}
                 >
-                  {IconComp && <IconComp size={20} strokeWidth={2.5} className="text-white" />}
+                  <IconComp size={20} strokeWidth={2.5} className={tok.inkClass} />
                 </div>
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold truncate">{cat.name}</p>
+                  <p className="text-sm font-bold text-ink-primary truncate">{cat.name}</p>
                 </div>
 
                 {/* Actions */}

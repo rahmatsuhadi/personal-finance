@@ -10,7 +10,7 @@ interface AppHeaderProps {
   title: string;
   onBack?: () => void;
   action?: ReactNode;
-  /** Override background color class, default is bg-brutal-black */
+  /** @deprecated Unified white header is enforced; this prop is ignored. */
   bgColor?: string;
   className?: string;
 }
@@ -19,35 +19,34 @@ export function AppHeader({
   title,
   onBack,
   action,
-  bgColor = "bg-brutal-black",
   className,
 }: AppHeaderProps) {
   return (
     <div
       className={cn(
-        "sticky top-0 z-50 flex items-center gap-3 border-b-4 border-brutal-black px-4",
-        bgColor,
-        "pt-[calc(var(--safe-top)+12px)] pb-3",
+        "sticky top-0 z-50 flex items-center gap-3 border-b-[1.5px] border-ink-primary bg-surface-card px-4",
+        "pt-[calc(var(--safe-top)+12px)] pb-3 text-ink-primary",
         className
       )}
     >
       {/* Back Button */}
       {onBack && (
         <button
+          type="button"
           onClick={onBack}
           className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center",
-            "border-2 border-brutal-lime bg-transparent",
-            "shadow-brutal-sm brutal-press"
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px]",
+            "border-[1.5px] border-ink-primary bg-surface-card text-ink-primary",
+            "tactile-sm cursor-pointer"
           )}
           aria-label="Kembali"
         >
-          <ArrowLeft size={18} strokeWidth={2.5} className="text-brutal-lime" />
+          <ArrowLeft size={18} strokeWidth={2.5} />
         </button>
       )}
 
       {/* Title */}
-      <h1 className="flex-1 text-base font-black uppercase tracking-wider truncate text-white">
+      <h1 className="flex-1 font-display text-base font-bold tracking-tight truncate text-ink-primary">
         {title}
       </h1>
 

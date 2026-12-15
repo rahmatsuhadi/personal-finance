@@ -14,28 +14,30 @@ export function EmptyState({
   icon: Icon = Inbox,
   title,
   description,
-  bgColor = "bg-brutal-yellow",
+  bgColor = "bg-sem-warning-surface",
   className,
   onClick,
 }: EmptyStateProps) {
   const Component = onClick ? "button" : "div";
   return (
     <Component
+      {...(onClick ? { type: "button" as const } : {})}
       onClick={onClick}
       className={cn(
         "flex flex-col items-center justify-center py-16 px-6 w-full text-center",
-        onClick && "brutal-press cursor-pointer hover:bg-brutal-bg/30 transition-colors border-2 border-dashed border-brutal-black bg-brutal-white shadow-brutal-sm",
+        onClick &&
+          "rounded-[8px] border-[1.5px] border-dashed border-ink-primary bg-surface-card tactile-sm cursor-pointer",
         className
       )}
     >
-      <div className={cn("border-4 border-brutal-black p-6 shadow-brutal-lg mb-4", bgColor)}>
-        <Icon size={48} strokeWidth={2.5} className="mx-auto text-brutal-black/80" />
+      <div className={cn("rounded-[8px] border-[1.5px] border-ink-primary p-5 shadow-brutal-lg mb-4", bgColor)}>
+        <Icon size={48} strokeWidth={2.5} className="mx-auto text-ink-primary" />
       </div>
-      <p className="text-sm font-black uppercase tracking-wider">
+      <p className="font-display text-base font-bold text-ink-primary">
         {title}
       </p>
       {description && (
-        <p className="text-xs text-brutal-black/50 mt-1 font-medium max-w-xs mx-auto">
+        <p className="text-xs font-medium text-ink-muted mt-1 max-w-xs mx-auto">
           {description}
         </p>
       )}

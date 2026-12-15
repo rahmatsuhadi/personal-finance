@@ -1,5 +1,6 @@
 import { AppNavigator } from "@/navigation/AppNavigator";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { DesktopGate } from "@/components/templates/DesktopGate";
 import { Toaster } from "@/components/ui/sonner";
 
 // ─── App Root ─────────────────────────────────────────────────────────────────
@@ -7,7 +8,9 @@ import { Toaster } from "@/components/ui/sonner";
 export default function App() {
   return (
     <AuthProvider>
-      <AppNavigator />
+      <DesktopGate>
+        <AppNavigator />
+      </DesktopGate>
       <Toaster />
     </AuthProvider>
   );

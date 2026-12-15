@@ -23,23 +23,20 @@ interface TransactionItemProps {
 const typeConfig = {
   income: {
     icon: ArrowDownLeft,
-    iconBg: "bg-brutal-emerald",
-    amountColor: "text-brutal-emerald",
-    badgeVariant: "income" as const,
+    iconBg: "bg-sem-income-surface text-sem-income",
+    amountColor: "text-sem-income",
     label: "Pemasukan",
   },
   expense: {
     icon: ArrowUpRight,
-    iconBg: "bg-brutal-rose",
-    amountColor: "text-brutal-rose",
-    badgeVariant: "expense" as const,
+    iconBg: "bg-sem-expense-surface text-sem-expense",
+    amountColor: "text-sem-expense",
     label: "Pengeluaran",
   },
   transfer: {
     icon: ArrowLeftRight,
-    iconBg: "bg-brutal-cyan",
-    amountColor: "text-brutal-black",
-    badgeVariant: "transfer" as const,
+    iconBg: "bg-sem-transfer-surface text-sem-transfer",
+    amountColor: "text-sem-transfer",
     label: "Transfer",
   },
 };
@@ -53,36 +50,34 @@ export function TransactionItem({ transaction, categoryName, onClick }: Transact
   return (
     <div
       className={cn(
-        "flex items-center gap-3 border-2 border-brutal-black bg-brutal-white p-3",
-        "shadow-brutal-sm",
-        onClick && "brutal-press cursor-pointer"
+        "flex items-center gap-3 bg-surface-card px-3.5 py-3",
+        onClick && "tactile-flat cursor-pointer"
       )}
       onClick={onClick}
     >
       {/* Icon */}
       <div
         className={cn(
-          "flex h-10 w-10 shrink-0 items-center justify-center",
-          "border-2 border-brutal-black",
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary",
           config.iconBg
         )}
       >
-        <Icon size={18} strokeWidth={2.5} />
+        <Icon size={16} strokeWidth={2.5} />
       </div>
 
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold truncate">
+        <p className="text-sm font-bold text-ink-primary truncate">
           {transaction.description || config.label}
         </p>
-        <p className="text-xs text-brutal-black/60 truncate">
+        <p className="text-xs font-medium text-ink-muted truncate">
           {displayCategory}
         </p>
       </div>
 
       {/* Amount */}
       <div className="text-right shrink-0">
-        <p className={cn("text-sm font-black", config.amountColor)}>
+        <p className={cn("font-mono text-sm font-bold tabular-nums", config.amountColor)}>
           {formatAmount(transaction.amount, transaction.type)}
         </p>
       </div>
@@ -108,14 +103,14 @@ export function TransactionGroup({
   return (
     <div className="flex flex-col">
       {/* Date label */}
-      <div className="flex items-center gap-2 px-4 py-2 border-b-2 border-brutal-black bg-brutal-black">
-        <span className="text-xs font-bold uppercase tracking-wider text-brutal-lime">
+      <div className="mb-2 px-0.5">
+        <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">
           {label}
         </span>
       </div>
 
       {/* Items */}
-      <div className="flex flex-col divide-y-2 divide-brutal-black">
+      <div className="overflow-hidden rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card shadow-brutal-md divide-y divide-divider">
         {items.map((tx) => (
           <TransactionItem
             key={tx.id}

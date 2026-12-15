@@ -37,19 +37,17 @@ export default function MessageBubble({ msg, isTyping, onConfirm, onCancel, onEd
     >
       {/* Avatar */}
       {!isUser && (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center border-2 border-brutal-black bg-brutal-purple mt-1">
-          <Bot size={14} strokeWidth={2.5} className="text-white" />
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary bg-ai-violet-surface text-ai-violet mt-1">
+          <Bot size={15} strokeWidth={2.5} />
         </div>
       )}
 
       {/* Bubble */}
       <div
         className={cn(
-          "max-w-[80%] border-2 border-brutal-black px-4 py-3",
-          "text-sm font-medium leading-relaxed",
-          isUser
-            ? "bg-brutal-lime shadow-brutal-sm text-brutal-black"
-            : "bg-brutal-white shadow-brutal-sm text-brutal-black"
+          "max-w-[82%] rounded-[8px] border-[1.5px] border-ink-primary px-3.5 py-2.5",
+          "text-sm font-medium leading-relaxed shadow-brutal-sm text-ink-primary",
+          isUser ? "bg-brand-lime" : "bg-surface-card"
         )}
       >
         {msg.content ? (
@@ -57,13 +55,13 @@ export default function MessageBubble({ msg, isTyping, onConfirm, onCancel, onEd
         ) : isTyping ? (
           // Animasi kotak mengetik hanya ketika stream/proses masih aktif
           <div className="flex items-center gap-1.5 py-1.5" aria-label="Luna sedang mengetik">
-            <div className="h-2.5 w-2.5 border border-brutal-black bg-brutal-black animate-brutal-box-1" />
-            <div className="h-2.5 w-2.5 border border-brutal-black bg-brutal-black animate-brutal-box-2" />
-            <div className="h-2.5 w-2.5 border border-brutal-black bg-brutal-black animate-brutal-box-3" />
+            <div className="h-2 w-2 rounded-[2px] border border-ink-primary bg-ai-violet animate-brutal-box-1" />
+            <div className="h-2 w-2 rounded-[2px] border border-ink-primary bg-ai-violet animate-brutal-box-2" />
+            <div className="h-2 w-2 rounded-[2px] border border-ink-primary bg-ai-violet animate-brutal-box-3" />
           </div>
         ) : (
           // Fallback bila proses selesai tanpa isi
-          <p className="italic text-neutral-500">Tidak ada tanggapan.</p>
+          <p className="italic text-ink-muted">Tidak ada tanggapan.</p>
         )}
 
         {msg.metadata?.type === "transaction_confirmation" && (
@@ -76,7 +74,7 @@ export default function MessageBubble({ msg, isTyping, onConfirm, onCancel, onEd
           />
         )}
 
-        <p className="text-[10px] font-bold opacity-40 mt-1.5">
+        <p className="text-[11px] font-semibold text-ink-muted mt-1.5 tabular-nums">
           {format(msg.timestamp, "HH:mm")}
         </p>
       </div>

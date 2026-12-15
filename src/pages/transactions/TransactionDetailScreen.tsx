@@ -20,11 +20,11 @@ function formatDate(dateStr: string): string {
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-3 border-b-2 border-brutal-black last:border-b-0">
-      <span className="text-xs font-bold uppercase tracking-wider text-brutal-black/50 shrink-0 w-32">
+    <div className="flex items-start justify-between gap-4 py-3 border-b border-divider last:border-b-0">
+      <span className="text-xs font-semibold text-ink-muted shrink-0 w-32">
         {label}
       </span>
-      <span className="text-sm font-bold text-right flex-1">{value}</span>
+      <span className="text-sm font-bold text-ink-primary text-right flex-1">{value}</span>
     </div>
   );
 }
@@ -34,19 +34,22 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 const TYPE_META = {
   income: {
     label: "Pemasukan",
-    headerBg: "bg-brutal-emerald",
+    headerBg: "bg-sem-income-surface",
+    amountColor: "text-sem-income",
     amountPrefix: "+",
     badgeVariant: "income" as const,
   },
   expense: {
     label: "Pengeluaran",
-    headerBg: "bg-brutal-rose",
+    headerBg: "bg-sem-expense-surface",
+    amountColor: "text-sem-expense",
     amountPrefix: "-",
     badgeVariant: "expense" as const,
   },
   transfer: {
     label: "Transfer",
-    headerBg: "bg-brutal-cyan",
+    headerBg: "bg-sem-transfer-surface",
+    amountColor: "text-sem-transfer",
     amountPrefix: "",
     badgeVariant: "transfer" as const,
   },
@@ -74,8 +77,8 @@ export function TransactionDetailScreen() {
 
   if (!transaction) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-brutal-bg">
-        <p className="font-bold">Loading...</p>
+      <div className="flex h-dvh items-center justify-center bg-surface-canvas">
+        <p className="font-bold text-ink-primary">Loading...</p>
       </div>
     );
   }
@@ -100,10 +103,7 @@ export function TransactionDetailScreen() {
   }
 
   return (
-    <div
-      className="flex flex-col h-dvh bg-brutal-bg"
-      style={{ paddingTop: "var(--safe-top)" }}
-    >
+    <div className="flex flex-col h-dvh bg-surface-canvas">
       <AppHeader
         title="Detail Transaksi"
         onBack={() => navigate(-1)}
@@ -127,84 +127,87 @@ export function TransactionDetailScreen() {
         }
       />
 
-      {/* Amount Hero */}
-      <div
-        className={cn(
-          "flex flex-col items-center justify-center py-10 px-6",
-          "border-b-4 border-brutal-black",
-          meta.headerBg
-        )}
-      >
-        <BrutalBadge variant={meta.badgeVariant} className="mb-3">
-          {meta.label}
-        </BrutalBadge>
-        <p className="text-4xl font-black text-brutal-black leading-none text-center">
-          {meta.amountPrefix}{formatIDR(transaction.amount)}
-        </p>
-        {transaction.type === "transfer" && (transaction.transferFee ?? 0) > 0 && (
-          <p className="text-sm font-bold text-brutal-black/60 mt-2">
-            + biaya {formatIDR(transaction.transferFee!)}
-          </p>
-        )}
-      </div>
-
-      {/* Detail Table */}
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className="border-2 border-brutal-black bg-brutal-white shadow-brutal-md px-4 mb-4">
-          <DetailRow label="Deskripsi" value={transaction.description || "—"} />
-          <DetailRow label="Tanggal" value={formatDate(transaction.date)} />
-          <DetailRow label="Kategori" value={getCategoryName(transaction.categoryId, transaction.type)} />
-          {transaction.type !== "transfer" && (
-            <DetailRow label="Dompet" value={getWalletName(transaction.walletId)} />
-          )}
-          {transaction.type === "transfer" && (
-            <>
-              <DetailRow label="Dari Dompet" value={getWalletName(transaction.fromWalletId)} />
-              <DetailRow label="Ke Dompet" value={getWalletName(transaction.toWalletId)} />
-            </>
-          )}
-          {transaction.notes && <DetailRow label="Catatan" value={transaction.notes} />}
+      <div className="flex-1 overflow-y-auto pb-[calc(var(--safe-bottom)+16px)]">
+        {/* Amount Hero */}
+        <div className="px-4 pt-4">
+          <div
+            className={cn(
+              "rounded-[8px] border-[1.5px] border-ink-primary shadow-brutal-md py-6 px-4 flex flex-col items-center justify-center",
+              meta.headerBg
+            )}
+          >
+            <BrutalBadge variant={meta.badgeVariant} className="mb-3">
+              {meta.label}
+            </BrutalBadge>
+            <p className={cn("font-display text-3xl font-bold leading-none text-center tabular-nums", meta.amountColor)}>
+              {meta.amountPrefix}{formatIDR(transaction.amount)}
+            </p>
+            {transaction.type === "transfer" && (transaction.transferFee ?? 0) > 0 && (
+              <p className="text-xs font-semibold text-ink-muted tabular-nums mt-2">
+                + biaya {formatIDR(transaction.transferFee!)}
+              </p>
+            )}
+          </div>
         </div>
 
-        {/* Transaction Items */}
-        {transaction.items && transaction.items.length > 0 && (
-          <div className="mb-4">
-            <h3 className="text-xs font-black uppercase tracking-wider mb-2 opacity-60">
-              Rincian Barang
-            </h3>
-            <div className="border-2 border-brutal-black bg-brutal-white shadow-brutal-md divide-y-2 divide-brutal-black">
-              {transaction.items.map((item, idx) => (
-                <div key={idx} className="flex justify-between items-center p-3">
-                  <span className="text-sm font-bold">{item.name}</span>
-                  <span className="text-sm font-black">
-                    {formatIDR(item.price)}
-                  </span>
-                </div>
-              ))}
-            </div>
+        {/* Detail Table */}
+        <div className="p-4">
+          <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card shadow-brutal-md px-4 mb-4">
+            <DetailRow label="Deskripsi" value={transaction.description || "—"} />
+            <DetailRow label="Tanggal" value={formatDate(transaction.date)} />
+            <DetailRow label="Kategori" value={getCategoryName(transaction.categoryId, transaction.type)} />
+            {transaction.type !== "transfer" && (
+              <DetailRow label="Dompet" value={getWalletName(transaction.walletId)} />
+            )}
+            {transaction.type === "transfer" && (
+              <>
+                <DetailRow label="Dari Dompet" value={getWalletName(transaction.fromWalletId)} />
+                <DetailRow label="Ke Dompet" value={getWalletName(transaction.toWalletId)} />
+              </>
+            )}
+            {transaction.notes && <DetailRow label="Catatan" value={transaction.notes} />}
           </div>
-        )}
 
-        {/* Action Buttons */}
-        <div className="flex gap-3">
-          <BrutalButton
-            variant="ghost"
-            size="md"
-            className="flex-1 flex items-center justify-center gap-2"
-            onClick={handleEdit}
-          >
-            <Pencil size={14} strokeWidth={2.5} />
-            Edit
-          </BrutalButton>
-          <BrutalButton
-            variant="danger"
-            size="md"
-            className="flex-1 flex items-center justify-center gap-2"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Trash2 size={14} strokeWidth={2.5} />
-            Hapus
-          </BrutalButton>
+          {/* Transaction Items */}
+          {transaction.items && transaction.items.length > 0 && (
+            <div className="mb-4">
+              <h3 className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted mb-2">
+                Rincian Barang
+              </h3>
+              <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card shadow-brutal-md divide-y divide-divider">
+                {transaction.items.map((item, idx) => (
+                  <div key={idx} className="flex justify-between items-center gap-3 px-4 py-3">
+                    <span className="text-sm font-bold text-ink-primary">{item.name}</span>
+                    <span className="font-mono text-sm font-bold text-ink-primary tabular-nums shrink-0">
+                      {formatIDR(item.price)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex gap-3">
+            <BrutalButton
+              variant="secondary"
+              size="md"
+              className="flex-1"
+              onClick={handleEdit}
+            >
+              <Pencil size={14} strokeWidth={2.5} />
+              Edit
+            </BrutalButton>
+            <BrutalButton
+              variant="danger"
+              size="md"
+              className="flex-1"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 size={14} strokeWidth={2.5} />
+              Hapus
+            </BrutalButton>
+          </div>
         </div>
       </div>
 

@@ -18,17 +18,19 @@ export function SummaryCard({
   return (
     <div
       className={cn(
-        "flex flex-col border-2 border-brutal-black p-3 shadow-brutal-sm",
+        "flex flex-col rounded-[8px] border-[1.5px] border-ink-primary p-3 shadow-brutal-sm",
         bgColor,
         className
       )}
     >
-      <p className="text-[10px] font-bold uppercase tracking-wider opacity-70">
+      <p className="text-[11px] font-bold uppercase tracking-[0.04em] opacity-80">
         {label}
       </p>
-      <p className="text-sm font-black leading-tight mt-0.5">{value}</p>
+      <p className="font-mono text-sm font-bold leading-tight mt-0.5 tabular-nums">
+        {value}
+      </p>
       {subtitle && (
-        <p className="text-[10px] font-bold opacity-75 mt-1 truncate">{subtitle}</p>
+        <p className="text-[11px] font-semibold opacity-80 mt-1 truncate">{subtitle}</p>
       )}
     </div>
   );

@@ -2,25 +2,13 @@ import { useState, useEffect } from "react";
 import { BrutalButton } from "@/components/atoms/BrutalButton";
 import { BrutalInput } from "@/components/atoms/BrutalInput";
 import { cn } from "@/lib/utils";
-import { X } from "lucide-react";
+import { COLOR_OPTIONS } from "@/lib/colorMap";
+import { X, type LucideIcon } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 import type { Category } from "@/db/db";
 import { toast } from "sonner";
 
 // ─── Options ──────────────────────────────────────────────────────────────────
-
-const COLOR_OPTIONS: { label: string; value: string; bg: string }[] = [
-  { label: "Hijau Lime", value: "brutal-lime", bg: "bg-brutal-lime" },
-  { label: "Cyan", value: "brutal-cyan", bg: "bg-brutal-cyan" },
-  { label: "Kuning", value: "brutal-yellow", bg: "bg-brutal-yellow" },
-  { label: "Pink", value: "brutal-pink", bg: "bg-brutal-pink" },
-  { label: "Ungu", value: "brutal-purple", bg: "bg-brutal-purple" },
-  { label: "Emerald", value: "brutal-emerald", bg: "bg-brutal-emerald" },
-  { label: "Merah", value: "brutal-rose", bg: "bg-brutal-rose" },
-  { label: "Orange", value: "brutal-orange", bg: "bg-brutal-orange" },
-  { label: "Biru", value: "brutal-blue", bg: "bg-brutal-blue" },
-  { label: "Hitam", value: "brutal-black", bg: "bg-brutal-black" },
-];
 
 const ICON_OPTIONS = [
   "Tag", "Coffee", "ShoppingCart", "Car", "Zap", "Film", "HeartPulse",
@@ -101,25 +89,28 @@ export function CategoryFormModal({
 
   if (!open) return null;
 
+  const iconRegistry = LucideIcons as unknown as Record<string, LucideIcon | undefined>;
+
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-brutal-black/60" onClick={handleClose} />
+      <div className="fixed inset-0 z-[55] bg-ink-primary/60" onClick={handleClose} />
       <div
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-50",
-          "border-t-4 border-brutal-black bg-brutal-bg",
+          "fixed bottom-0 left-0 right-0 z-[60] mx-auto w-full max-w-[430px]",
+          "rounded-t-[16px] border-t-2 sm:border-x-2 border-ink-primary bg-surface-canvas",
           "pb-[calc(var(--safe-bottom)+16px)] h-[85dvh] flex flex-col",
           "animate-in slide-in-from-bottom duration-200"
         )}
       >
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between border-b-2 border-brutal-black px-4 py-3 bg-brutal-bg">
-          <h2 className="text-base font-black uppercase tracking-wider">
+        <div className="flex shrink-0 items-center justify-between border-b border-divider bg-surface-card px-4 py-3 rounded-t-[16px]">
+          <h2 className="font-display text-base font-bold text-ink-primary">
             {mode === "edit" ? "Edit Kategori" : "Tambah Kategori"}
           </h2>
           <button
+            type="button"
             onClick={handleClose}
-            className="flex h-8 w-8 items-center justify-center border-2 border-brutal-black bg-brutal-white shadow-brutal-sm brutal-press"
+            className="flex h-8 w-8 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card text-ink-primary tactile-sm cursor-pointer"
           >
             <X size={14} strokeWidth={2.5} />
           </button>
@@ -142,26 +133,30 @@ export function CategoryFormModal({
           {/* Type Selector (Only in Add mode) */}
           {mode === "add" && (
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider">Tipe</label>
-              <div className="flex gap-2">
+              <label className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
+                Tipe
+              </label>
+              <div className="grid grid-cols-2 gap-2">
                 <button
+                  type="button"
                   onClick={() => setType("income")}
                   className={cn(
-                    "flex-1 border-2 border-brutal-black py-2.5 text-sm font-black uppercase brutal-press",
+                    "rounded-[8px] border-[1.5px] border-ink-primary py-2.5 text-xs font-bold tactile-sm cursor-pointer",
                     type === "income"
-                      ? "bg-brutal-black text-brutal-emerald shadow-brutal-sm"
-                      : "bg-brutal-white text-brutal-black shadow-brutal-sm"
+                      ? "bg-sem-income-surface text-sem-income"
+                      : "bg-surface-card text-ink-muted"
                   )}
                 >
                   Pemasukan
                 </button>
                 <button
+                  type="button"
                   onClick={() => setType("expense")}
                   className={cn(
-                    "flex-1 border-2 border-brutal-black py-2.5 text-sm font-black uppercase brutal-press",
+                    "rounded-[8px] border-[1.5px] border-ink-primary py-2.5 text-xs font-bold tactile-sm cursor-pointer",
                     type === "expense"
-                      ? "bg-brutal-black text-brutal-rose shadow-brutal-sm"
-                      : "bg-brutal-white text-brutal-black shadow-brutal-sm"
+                      ? "bg-sem-expense-surface text-sem-expense"
+                      : "bg-surface-card text-ink-muted"
                   )}
                 >
                   Pengeluaran
@@ -172,20 +167,30 @@ export function CategoryFormModal({
 
           {/* Color Selector */}
           <div className="flex flex-col gap-2">
-            <label className="text-xs font-bold uppercase tracking-wider">Warna Latar Ikon</label>
+            <label className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
+              Warna Latar Ikon
+            </label>
             <div className="grid grid-cols-5 gap-2">
               {COLOR_OPTIONS.map((opt) => (
                 <button
-                  key={opt.value}
-                  onClick={() => setColorClass(opt.value)}
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setColorClass(opt.key)}
                   className={cn(
-                    "flex h-10 items-center justify-center border-2 border-brutal-black brutal-press",
-                    opt.bg,
-                    colorClass === opt.value && "shadow-brutal-md ring-2 ring-brutal-black ring-offset-1"
+                    "flex h-10 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary tactile-sm cursor-pointer",
+                    opt.swatchClass,
+                    colorClass === opt.key && "ring-2 ring-ink-primary ring-offset-1"
                   )}
                 >
-                  {colorClass === opt.value && (
-                    <span className="text-brutal-black font-black text-sm">✓</span>
+                  {colorClass === opt.key && (
+                    <span
+                      className={cn(
+                        "font-black text-sm",
+                        opt.key === "brutal-lime" ? "text-ink-primary" : "text-white"
+                      )}
+                    >
+                      ✓
+                    </span>
                   )}
                 </button>
               ))}
@@ -194,19 +199,22 @@ export function CategoryFormModal({
 
           {/* Icon Selector */}
           <div className="flex flex-col gap-2">
-            <label className="text-xs font-bold uppercase tracking-wider">Ikon</label>
+            <label className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
+              Ikon
+            </label>
             <div className="grid grid-cols-6 gap-2">
               {ICON_OPTIONS.map((iconName) => {
-                const IconComp = (LucideIcons as any)[iconName];
+                const IconComp = iconRegistry[iconName];
                 if (!IconComp) return null;
                 const isSelected = icon === iconName;
                 return (
                   <button
                     key={iconName}
+                    type="button"
                     onClick={() => setIcon(iconName)}
                     className={cn(
-                      "flex h-10 items-center justify-center border-2 border-brutal-black brutal-press",
-                      isSelected ? "bg-brutal-black text-white shadow-brutal-md" : "bg-brutal-white text-brutal-black"
+                      "flex h-10 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary tactile-sm cursor-pointer",
+                      isSelected ? "bg-brand-lime text-ink-primary" : "bg-surface-card text-ink-primary"
                     )}
                   >
                     <IconComp size={18} strokeWidth={isSelected ? 3 : 2} />
@@ -218,10 +226,10 @@ export function CategoryFormModal({
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 border-t-2 border-brutal-black bg-brutal-bg p-4">
+        <div className="shrink-0 border-t border-divider bg-surface-card p-4">
           <BrutalButton
             id="cat-save-btn"
-            variant="accent"
+            variant="primary"
             size="lg"
             fullWidth
             onClick={handleSave}

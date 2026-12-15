@@ -15,7 +15,7 @@ export const BrutalInput = forwardRef<HTMLInputElement, BrutalInputProps>(
         {label && (
           <label
             htmlFor={id}
-            className="text-xs font-bold uppercase tracking-wider text-brutal-black"
+            className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted"
           >
             {label}
           </label>
@@ -24,17 +24,17 @@ export const BrutalInput = forwardRef<HTMLInputElement, BrutalInputProps>(
           ref={ref}
           id={id}
           className={cn(
-            "w-full border-2 border-brutal-black bg-brutal-white px-4 py-3",
-            "text-brutal-black font-medium placeholder:text-brutal-black/40",
-            "shadow-brutal-md outline-none",
-            "focus:shadow-brutal-sm focus:translate-x-[2px] focus:translate-y-[2px] transition-all duration-75",
-            error && "border-brutal-rose",
+            "w-full rounded-[6px] border-[1.5px] bg-surface-card px-3.5 py-2.5",
+            "text-sm font-medium text-ink-primary placeholder:text-ink-muted/60",
+            "shadow-brutal-sm outline-none transition-all duration-75",
+            "focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[1px_1px_0px_0px_#111111]",
+            error ? "border-sem-expense" : "border-ink-primary",
             className
           )}
           {...props}
         />
         {error && (
-          <p className="text-xs font-bold text-brutal-rose">{error}</p>
+          <p className="text-xs font-bold text-sem-expense">{error}</p>
         )}
       </div>
     );

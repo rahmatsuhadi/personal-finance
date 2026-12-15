@@ -41,7 +41,7 @@ export function SelectField({
       {/* Label */}
       <label
         htmlFor={id}
-        className="text-xs font-bold uppercase tracking-wider text-brutal-black"
+        className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted"
       >
         {label}
       </label>
@@ -53,45 +53,40 @@ export function SelectField({
         onClick={onClick}
         disabled={disabled}
         className={cn(
-          "flex w-full items-center gap-3 border-2 border-brutal-black bg-brutal-white",
-          "px-4 py-3 text-left shadow-brutal-md",
-          "brutal-press transition-all duration-75",
-          "focus:outline-none active:shadow-brutal-sm",
-          error && "border-brutal-rose",
+          "flex w-full items-center gap-3 rounded-[6px] border-[1.5px] bg-surface-card",
+          "px-3.5 py-2.5 text-left tactile-sm cursor-pointer",
+          error ? "border-sem-expense" : "border-ink-primary",
           disabled && "opacity-50 pointer-events-none"
         )}
       >
         {/* Accent Color Strip */}
         {accentColor && (
           <div
-            className="h-6 w-1.5 shrink-0 border border-brutal-black"
+            className="h-6 w-1.5 shrink-0 rounded-full border border-ink-primary"
             style={{ backgroundColor: accentColor }}
           />
         )}
 
         {/* Leading slot */}
         {leading && (
-          <span className="shrink-0 text-brutal-black/50">{leading}</span>
+          <span className="shrink-0 text-ink-muted">{leading}</span>
         )}
 
         {/* Value or Placeholder */}
-        <span
-          className={cn(
-            "flex-1 min-w-0 text-sm font-medium",
-            hasValue ? "text-brutal-black" : "text-brutal-black/40"
-          )}
-        >
+        <span className="flex-1 min-w-0">
           {hasValue ? (
             <span className="flex flex-col">
-              <span className="font-bold">{value}</span>
+              <span className="text-sm font-bold text-ink-primary">{value}</span>
               {valueHint && (
-                <span className="text-[11px] text-brutal-black/50 font-normal mt-0.5">
+                <span className="text-[11px] font-medium text-ink-muted mt-0.5">
                   {valueHint}
                 </span>
               )}
             </span>
           ) : (
-            placeholder
+            <span className="text-sm font-medium text-ink-muted/70">
+              {placeholder}
+            </span>
           )}
         </span>
 
@@ -99,13 +94,13 @@ export function SelectField({
         <ChevronRight
           size={16}
           strokeWidth={2.5}
-          className="shrink-0 text-brutal-black/40"
+          className="shrink-0 text-ink-muted"
         />
       </button>
 
       {/* Error */}
       {error && (
-        <p className="text-xs font-bold text-brutal-rose">{error}</p>
+        <p className="text-xs font-bold text-sem-expense">{error}</p>
       )}
     </div>
   );

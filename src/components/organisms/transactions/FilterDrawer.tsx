@@ -84,32 +84,32 @@ export function FilterDrawer({
     <>
       {/* Overlay */}
       <div
-        className="fixed inset-0 z-40 bg-brutal-black/50"
+        className="fixed inset-0 z-40 bg-ink-primary/50"
         onClick={onClose}
       />
       {/* Drawer */}
       <div
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-50 max-h-[82vh] flex flex-col",
-          "border-t-4 border-brutal-black bg-brutal-bg",
+          "fixed bottom-0 left-0 right-0 z-50 mx-auto w-full max-w-[430px] max-h-[82vh] flex flex-col",
+          "rounded-t-[16px] border-t-2 sm:border-x-2 border-ink-primary bg-surface-canvas",
           "pb-[calc(var(--safe-bottom)+72px)]",
           "animate-in slide-in-from-bottom duration-200"
         )}
       >
         {/* Handle */}
         <div className="flex justify-center py-3 shrink-0">
-          <div className="h-1.5 w-12 bg-brutal-black" />
+          <div className="h-1.5 w-12 rounded-full bg-ink-primary/30" />
         </div>
 
         <div className="px-4 pb-4 overflow-y-auto">
-          <div className="flex items-center justify-between border-b-2 border-brutal-black pb-2 mb-4">
-            <p className="text-sm font-black uppercase tracking-wider">
+          <div className="flex items-center justify-between border-b border-divider pb-2.5 mb-4">
+            <p className="font-display text-sm font-bold text-ink-primary">
               Filter Transaksi
             </p>
             <button
               type="button"
               onClick={handleReset}
-              className="text-xs font-black uppercase text-brutal-rose underline"
+              className="text-xs font-bold text-sem-expense underline cursor-pointer"
             >
               Reset
             </button>
@@ -117,23 +117,24 @@ export function FilterDrawer({
 
           {/* Type Filter */}
           <div className="mb-4">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider opacity-60">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
               Tipe
             </p>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-4 gap-2">
               {TYPE_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
+                  type="button"
                   onClick={() => {
                     setTempType(opt.value);
                     if (opt.value === "transfer") setTempCategoryId("");
                   }}
                   className={cn(
-                    "border-2 border-brutal-black px-2 py-2",
-                    "text-[11px] font-bold uppercase tracking-wider brutal-press",
+                    "rounded-full border-[1.5px] border-ink-primary px-2.5 py-1.5",
+                    "text-[11px] font-bold tactile-sm cursor-pointer",
                     tempType === opt.value
-                      ? "bg-brutal-black text-brutal-lime shadow-brutal-sm"
-                      : "bg-brutal-white text-brutal-black shadow-brutal-sm"
+                      ? "bg-brand-lime text-ink-primary"
+                      : "bg-surface-card text-ink-primary"
                   )}
                 >
                   {opt.label}
@@ -144,20 +145,21 @@ export function FilterDrawer({
 
           {/* Period Filter */}
           <div className="mb-4">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider opacity-60">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
               Periode
             </p>
             <div className="grid grid-cols-2 gap-2">
               {PERIOD_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
+                  type="button"
                   onClick={() => setTempPeriod(opt.value)}
                   className={cn(
-                    "border-2 border-brutal-black px-3 py-2",
-                    "text-xs font-bold uppercase tracking-wider brutal-press",
+                    "rounded-full border-[1.5px] border-ink-primary px-2.5 py-1.5",
+                    "text-[11px] font-bold tactile-sm cursor-pointer",
                     tempPeriod === opt.value
-                      ? "bg-brutal-black text-brutal-lime shadow-brutal-sm"
-                      : "bg-brutal-white text-brutal-black shadow-brutal-sm"
+                      ? "bg-brand-lime text-ink-primary"
+                      : "bg-surface-card text-ink-primary"
                   )}
                 >
                   {opt.label}
@@ -169,18 +171,18 @@ export function FilterDrawer({
           {/* Wallet Filter */}
           {wallets.length > 0 && (
             <div className="mb-4">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider opacity-60">
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
                 Dompet
               </p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setTempWalletId("")}
                   className={cn(
-                    "border-2 border-brutal-black px-2.5 py-1.5 text-[11px] font-bold uppercase brutal-press",
+                    "rounded-full border-[1.5px] border-ink-primary px-2.5 py-1.5 text-[11px] font-bold tactile-sm cursor-pointer",
                     tempWalletId === ""
-                      ? "bg-brutal-black text-brutal-lime shadow-brutal-sm"
-                      : "bg-brutal-white text-brutal-black shadow-brutal-sm"
+                      ? "bg-brand-lime text-ink-primary"
+                      : "bg-surface-card text-ink-primary"
                   )}
                 >
                   Semua
@@ -191,10 +193,10 @@ export function FilterDrawer({
                     type="button"
                     onClick={() => setTempWalletId(w.id)}
                     className={cn(
-                      "border-2 border-brutal-black px-2.5 py-1.5 text-[11px] font-bold uppercase brutal-press",
+                      "rounded-full border-[1.5px] border-ink-primary px-2.5 py-1.5 text-[11px] font-bold tactile-sm cursor-pointer",
                       tempWalletId === w.id
-                        ? "bg-brutal-black text-brutal-lime shadow-brutal-sm"
-                        : "bg-brutal-white text-brutal-black shadow-brutal-sm"
+                        ? "bg-brand-lime text-ink-primary"
+                        : "bg-surface-card text-ink-primary"
                     )}
                   >
                     {w.name}
@@ -207,14 +209,14 @@ export function FilterDrawer({
           {/* Category Filter */}
           {visibleCategories.length > 0 && tempType !== "transfer" && (
             <div className="mb-5">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider opacity-60">
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
                 Kategori
               </p>
               <select
                 aria-label="Filter kategori"
                 value={tempCategoryId}
                 onChange={(e) => setTempCategoryId(e.target.value)}
-                className="w-full border-2 border-brutal-black bg-brutal-white px-3 py-2.5 text-xs font-bold shadow-brutal-sm outline-none"
+                className="w-full rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card px-3 py-2.5 text-xs font-bold text-ink-primary shadow-brutal-sm outline-none"
               >
                 <option value="">Semua Kategori</option>
                 {visibleCategories.map((c) => (

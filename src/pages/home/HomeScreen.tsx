@@ -84,23 +84,26 @@ export function HomeScreen() {
           {/* AI Chatbot button */}
           <button
             id="home-chatbot-btn"
+            type="button"
             onClick={() => navigate("/ai-chat")}
-            className="flex h-10 w-10 items-center justify-center border-2 border-brutal-purple bg-brutal-purple brutal-press shadow-brutal-sm"
+            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink-primary bg-ai-violet-surface px-3 py-1.5 text-xs font-bold text-ai-violet tactile-sm cursor-pointer"
             aria-label="Buka asisten AI"
           >
-            <Sparkles size={16} strokeWidth={2.5} className="text-white" />
+            <Sparkles size={14} strokeWidth={2.5} />
+            <span>Luna</span>
           </button>
 
           {/* Filter button */}
           <button
             id="home-filter-btn"
+            type="button"
             onClick={() => setDrawerOpen(true)}
-            className="relative flex h-10 w-10 items-center justify-center border-2 border-brutal-lime bg-transparent brutal-press"
+            className="relative flex h-9 w-9 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card text-ink-primary tactile-sm cursor-pointer"
             aria-label="Buka filter transaksi"
           >
-            <SlidersHorizontal size={18} strokeWidth={2.5} className="text-brutal-lime" />
+            <SlidersHorizontal size={16} strokeWidth={2.5} />
             {hasExtraFilter && (
-              <span className="absolute -top-1 -right-1 h-2.5 w-2.5 border border-brutal-black bg-brutal-rose" />
+              <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border-[1.5px] border-ink-primary bg-sem-expense" />
             )}
           </button>
         </div>
@@ -108,24 +111,24 @@ export function HomeScreen() {
       topSection={<TotalBalanceCard balance={totalBalance} />}
     >
       {/* ── Metric Row ──────────────────────────────────────────────────────── */}
-      <div className="flex gap-0 border-b-2 border-brutal-black divide-x-2 divide-brutal-black">
+      <div className="grid grid-cols-2 gap-3 px-4 pt-3">
         <MetricCard
           label="Pemasukan"
           value={formatIDR(incomeTotal)}
           icon={TrendingUp}
-          bgColor="bg-brutal-emerald"
+          bgColor="bg-sem-income-surface text-sem-income"
         />
         <MetricCard
           label="Pengeluaran"
           value={formatIDR(expenseTotal)}
           icon={TrendingDown}
-          bgColor="bg-brutal-rose"
+          bgColor="bg-sem-expense-surface text-sem-expense"
         />
       </div>
 
       {/* ── Budget Alerts ────────────────────────────────────────────────────── */}
       {alertProgresses.length > 0 && (
-        <div className="border-b-2 border-brutal-black divide-y-2 divide-brutal-black">
+        <div className="flex flex-col gap-2 px-4 pt-3">
           {alertProgresses.map((p) => (
             <BudgetAlertBanner
               key={p.budget.id}

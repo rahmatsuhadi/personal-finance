@@ -1,18 +1,6 @@
 import { type Wallet } from "@/db/db";
+import { getColorToken } from "@/lib/colorMap";
 import { cn } from "@/lib/utils";
-
-// ─── Color map for wallet colorClass ─────────────────────────────────────────
-
-const colorMap: Record<string, string> = {
-  "brutal-lime": "bg-brutal-lime",
-  "brutal-cyan": "bg-brutal-cyan",
-  "brutal-yellow": "bg-brutal-yellow",
-  "brutal-pink": "bg-brutal-pink",
-  "brutal-purple": "bg-brutal-purple",
-  "brutal-emerald": "bg-brutal-emerald",
-  "brutal-rose": "bg-brutal-rose",
-  "brutal-orange": "bg-brutal-orange",
-};
 
 // ─── Format currency helper ───────────────────────────────────────────────────
 
@@ -40,28 +28,26 @@ interface WalletCardProps {
 }
 
 export function WalletCard({ wallet, compact = false, onClick }: WalletCardProps) {
-  const bgColor = colorMap[wallet.colorClass] ?? "bg-brutal-yellow";
+  const token = getColorToken(wallet.colorClass);
 
   if (compact) {
     return (
       <div
         className={cn(
-          "flex items-center gap-3 border-2 border-brutal-black p-3",
-          "shadow-brutal-sm",
-          bgColor,
-          onClick && "brutal-press cursor-pointer"
+          "flex items-center gap-3 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3 shadow-brutal-sm",
+          onClick && "tactile-sm cursor-pointer"
         )}
         onClick={onClick}
       >
+        <div className={cn("w-1.5 self-stretch rounded-full shrink-0", token.swatchClass)} />
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wider truncate">
+          <p className="text-xs font-bold text-ink-muted truncate">
             {wallet.name}
           </p>
-          <p className="text-sm font-black truncate">
+          <p className="font-mono text-sm font-bold text-ink-primary tabular-nums truncate">
             {formatBalance(wallet.balance, wallet.currency)}
           </p>
         </div>
-        {/* <BrutalBadge variant="currency">{wallet.currency}</BrutalBadge> */}
       </div>
     );
   }
@@ -69,31 +55,40 @@ export function WalletCard({ wallet, compact = false, onClick }: WalletCardProps
   return (
     <div
       className={cn(
-        "border-2 border-brutal-black p-4 shadow-brutal-md",
-        bgColor,
-        onClick && "brutal-press cursor-pointer"
+        "flex gap-3 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-4 shadow-brutal-md",
+        onClick && "tactile-md cursor-pointer"
       )}
       onClick={onClick}
     >
-      {/* Header */}
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex flex-col">
-          <span className="text-xs font-bold uppercase tracking-wider opacity-70">
-            Dompet
-          </span>
-          <h3 className="text-lg font-black truncate">{wallet.name}</h3>
+      <div className={cn("w-1.5 self-stretch rounded-full shrink-0", token.swatchClass)} />
+      <div className="flex-1 min-w-0">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-3">
+          <div className="flex flex-col items-start gap-1 min-w-0">
+            <span
+              className={cn(
+                "inline-block rounded-full px-2 py-0.5 text-[11px] font-bold",
+                token.surfaceClass,
+                token.inkClass
+              )}
+            >
+              Dompet
+            </span>
+            <h3 className="font-display text-base font-bold text-ink-primary truncate w-full">
+              {wallet.name}
+            </h3>
+          </div>
         </div>
-        {/* <BrutalBadge variant="currency">{wallet.currency}</BrutalBadge> */}
-      </div>
 
-      {/* Balance */}
-      <div>
-        <span className="text-xs font-bold uppercase tracking-wider opacity-70">
-          Saldo
-        </span>
-        <p className="text-2xl font-black leading-tight">
-          {formatBalance(wallet.balance, wallet.currency)}
-        </p>
+        {/* Balance */}
+        <div>
+          <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">
+            Saldo
+          </span>
+          <p className="font-mono text-xl font-bold text-ink-primary leading-tight tabular-nums truncate">
+            {formatBalance(wallet.balance, wallet.currency)}
+          </p>
+        </div>
       </div>
     </div>
   );

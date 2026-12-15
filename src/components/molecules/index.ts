@@ -6,7 +6,6 @@ export * from "./transactions/TransactionItem";
 export * from "./transactions/ScannerOverlay";
 export * from "./wallets/WalletCard";
 export * from "./wallets/WalletFormModal";
-export * from "./wallets/AddWalletModal";
 export * from "./wallets/TotalBalanceCard";
 export * from "./categories/CategoryFormModal";
 export * from "./settings/ProfileCard";

@@ -16,13 +16,6 @@ import { type Transaction } from "@/db/db";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function shortAmount(n: number): string {
-  if (n === 0) return "";
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}Jt`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
-  return String(n);
-}
-
 function toDateStr(d: Date): string {
   return format(d, "yyyy-MM-dd");
 }
@@ -49,11 +42,11 @@ export function CalendarScreen() {
 
   return (
     <div
-      className="flex flex-col h-full bg-brutal-bg"
+      className="flex flex-col h-full bg-surface-canvas pb-20"
       style={{ paddingTop: "var(--safe-top)" }}
     >
       {/* Header */}
-      <div className="border-b-4 border-brutal-black bg-brutal-cyan px-4 py-3">
+      <div className="border-b-[1.5px] border-ink-primary bg-surface-card px-4 py-3 text-ink-primary">
         <div className="flex items-center justify-between">
           <SmallIconButton
             onClick={calendar.handlePrevMonth}
@@ -61,7 +54,9 @@ export function CalendarScreen() {
             variant="white"
             size="md"
           />
-          <h1 className="text-base font-black uppercase tracking-wider">{monthLabel}</h1>
+          <h1 className="font-display text-base font-bold capitalize text-ink-primary">
+            {monthLabel}
+          </h1>
           <SmallIconButton
             onClick={calendar.handleNextMonth}
             icon={ChevronRight}
@@ -71,98 +66,109 @@ export function CalendarScreen() {
         </div>
       </div>
 
-      {/* Day Labels */}
-      <div className="grid grid-cols-7 border-b-2 border-brutal-black bg-brutal-black">
-        {DAY_LABELS.map((d) => (
-          <div
-            key={d}
-            className="flex items-center justify-center py-1.5 border-r-2 border-brutal-black/30 last:border-r-0"
-          >
-            <span className="text-[10px] font-black uppercase tracking-wider text-brutal-lime">
-              {d}
-            </span>
+      {/* Floating Calendar Card */}
+      <div className="px-4 pt-3 shrink-0">
+        <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-2.5 shadow-brutal-md">
+          {/* Day Labels */}
+          <div className="grid grid-cols-7 gap-1 pb-2 mb-1 border-b border-divider">
+            {DAY_LABELS.map((d) => (
+              <div key={d} className="text-center">
+                <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">
+                  {d}
+                </span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {/* Calendar Grid */}
-      <div className="grid grid-cols-7 border-b-2 border-brutal-black shrink-0">
-        {calendar.days.map((day, i) => {
-          const dateStr = toDateStr(day);
-          const isToday = isSameDay(day, calendar.today);
-          const isSelected = calendar.selectedDate ? isSameDay(day, calendar.selectedDate) : false;
-          const inMonth = isSameMonth(day, calendar.currentMonth);
-          const summary = calendar.summaryMap.get(dateStr);
-          const hasTx = Boolean(summary);
+          {/* Calendar Grid */}
+          <div className="grid grid-cols-7 gap-1">
+            {calendar.days.map((day, i) => {
+              const dateStr = toDateStr(day);
+              const isToday = isSameDay(day, calendar.today);
+              const isSelected = calendar.selectedDate
+                ? isSameDay(day, calendar.selectedDate)
+                : false;
+              const inMonth = isSameMonth(day, calendar.currentMonth);
+              const summary = calendar.summaryMap.get(dateStr);
+              const hasTx = Boolean(summary);
 
-          return (
-            <button
-              key={i}
-              onClick={() => inMonth && calendar.setSelectedDate(day)}
-              className={cn(
-                "relative flex flex-col items-center pt-1.5 pb-1",
-                "h-18 border-r-2 border-b-2 border-brutal-black",
-                i % 7 === 6 && "border-r-0",
-                isSelected && "bg-brutal-yellow",
-                isToday && !isSelected && "bg-brutal-cyan",
-                !isToday && !isSelected && inMonth && "bg-brutal-white",
-                !inMonth && "bg-brutal-bg opacity-40 cursor-default"
-              )}
-            >
-              <span className="text-[11px] font-black leading-none mb-1">
-                {format(day, "d")}
-              </span>
-
-              {hasTx && inMonth && summary && (
-                <div className="flex flex-col items-center w-full px-0.5 gap-0.5">
-                  {summary.income > 0 && (
-                    <span className="w-full text-center text-[8px] font-black leading-none px-0.5 py-0.5 bg-blue-500 text-white border border-blue-700">
-                      {shortAmount(summary.income)}
-                    </span>
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  disabled={!inMonth}
+                  onClick={() => inMonth && calendar.setSelectedDate(day)}
+                  className={cn(
+                    "min-h-[46px] rounded-[6px] border-[1.5px] flex flex-col items-center justify-center gap-1 py-1.5 transition-colors",
+                    inMonth && "cursor-pointer",
+                    inMonth &&
+                      isSelected &&
+                      "border-ink-primary bg-brand-lime text-ink-primary shadow-brutal-sm",
+                    inMonth &&
+                      isToday &&
+                      !isSelected &&
+                      "border-ink-primary bg-surface-subtle text-ink-primary",
+                    inMonth &&
+                      !isToday &&
+                      !isSelected &&
+                      "border-transparent bg-transparent text-ink-primary tactile-flat",
+                    !inMonth &&
+                      "border-transparent bg-transparent text-ink-muted opacity-35 cursor-default"
                   )}
-                  {summary.expense > 0 && (
-                    <span className="w-full text-center text-[8px] font-black leading-none px-0.5 py-0.5 bg-brutal-rose text-white border border-red-700">
-                      {shortAmount(summary.expense)}
-                    </span>
-                  )}
-                  <span className={cn(
-                    "text-[7px] font-black leading-none",
-                    (isSelected || isToday) ? "text-brutal-black" : "text-brutal-black/50"
-                  )}>
-                    {summary.count} tx
+                >
+                  <span className="font-mono text-xs font-bold leading-none tabular-nums">
+                    {format(day, "d")}
                   </span>
-                </div>
-              )}
-            </button>
-          );
-        })}
+
+                  <div className="flex items-center gap-1 h-2">
+                    {hasTx && inMonth && summary && (
+                      <>
+                        {summary.income > 0 && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-sem-income" />
+                        )}
+                        {summary.expense > 0 && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-sem-expense" />
+                        )}
+                        {summary.income === 0 &&
+                          summary.expense === 0 &&
+                          summary.count > 0 && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-sem-transfer" />
+                          )}
+                      </>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* Legend */}
-      <div className="flex gap-4 px-4 py-2 border-b-2 border-brutal-black bg-brutal-bg shrink-0">
+      <div className="px-4 pt-3 flex flex-wrap gap-x-4 gap-y-1.5 shrink-0">
         <div className="flex items-center gap-1.5">
-          <div className="h-3 w-3 border border-blue-700 bg-blue-500" />
-          <span className="text-[10px] font-bold uppercase">Pemasukan</span>
+          <span className="h-2.5 w-2.5 rounded-full bg-sem-income" />
+          <span className="text-[11px] font-semibold text-ink-muted">Pemasukan</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="h-3 w-3 border border-red-700 bg-brutal-rose" />
-          <span className="text-[10px] font-bold uppercase">Pengeluaran</span>
+          <span className="h-2.5 w-2.5 rounded-full bg-sem-expense" />
+          <span className="text-[11px] font-semibold text-ink-muted">Pengeluaran</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="h-3 w-3 border-2 border-brutal-black bg-brutal-cyan" />
-          <span className="text-[10px] font-bold uppercase">Hari Ini</span>
+          <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-ink-primary bg-surface-subtle" />
+          <span className="text-[11px] font-semibold text-ink-muted">Hari Ini</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="h-3 w-3 border-2 border-brutal-black bg-brutal-yellow" />
-          <span className="text-[10px] font-bold uppercase">Dipilih</span>
+          <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-ink-primary bg-brand-lime" />
+          <span className="text-[11px] font-semibold text-ink-muted">Dipilih</span>
         </div>
       </div>
 
       {/* Empty state */}
       {!calendar.selectedDate && (
         <div className="flex flex-col items-center justify-center flex-1 gap-2 p-6">
-          <CalendarDays size={48} strokeWidth={2.5} className="text-brutal-black/40 mb-2" />
-          <p className="text-xs font-bold uppercase text-brutal-black/40 text-center">
+          <CalendarDays size={48} strokeWidth={2.5} className="text-ink-muted/60 mb-2" />
+          <p className="text-xs font-semibold text-ink-muted text-center">
             Ketuk tanggal untuk melihat transaksi
           </p>
         </div>
