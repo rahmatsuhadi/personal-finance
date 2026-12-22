@@ -31,11 +31,11 @@ export const BrutalButton = forwardRef<HTMLButtonElement, BrutalButtonProps>(
       accent:
         "border-ink-primary bg-brand-lime text-ink-primary tactile-md",
       dark:
-        "border-ink-primary bg-ink-primary text-white tactile-md",
+        "border-ink-primary bg-surface-hero text-surface-card tactile-md",
       secondary:
-        "border-ink-primary bg-surface-card text-ink-primary tactile-md",
+        "border-ink-primary bg-surface-card text-ink-primary tactile-flat",
       danger:
-        "border-ink-primary bg-sem-expense text-white tactile-md",
+        "border-ink-primary bg-sem-expense text-surface-card tactile-md",
       ghost:
         "border-transparent bg-transparent text-ink-primary tactile-flat",
     };

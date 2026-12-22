@@ -1,15 +1,26 @@
 import { useState } from "react";
-import { AppHeader, ConfirmModal, SmallIconButton, EmptyState } from "@/components/atoms";
+import { useNavigate } from "react-router-dom";
+import { Pencil, Plus, Target, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import type { Budget } from "@/db/db";
 import { useBudgets } from "@/hooks/useBudgets";
 import { useCategories } from "@/hooks/useCategories";
-import { formatIDR } from "@/lib/utils";
-import { Plus, Pencil, Trash2, Target, type LucideIcon } from "lucide-react";
-import * as LucideIcons from "lucide-react";
-import type { Budget } from "@/db/db";
-import { useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
 import { getColorToken } from "@/lib/colorMap";
-import { toast } from "sonner";
+import { formatIDR } from "@/lib/utils";
+import { BrutalButton, ConfirmModal, EmptyState, SmallIconButton } from "@/components/atoms";
+import { FormPageTemplate } from "@/components/templates";
+
+const CYCLE_LABELS: Record<Budget["cycle"], string> = {
+  weekly: "Mingguan",
+  monthly: "Bulanan",
+  yearly: "Tahunan",
+};
+
+const SHORT_CYCLE_LABELS: Record<Budget["cycle"], string> = {
+  weekly: "mgg",
+  monthly: "bln",
+  yearly: "thn",
+};
 
 export function BudgetSetupScreen() {
   const navigate = useNavigate();
@@ -21,105 +32,138 @@ export function BudgetSetupScreen() {
   async function handleDeleteConfirm() {
     if (deletingBudget?.id) {
       await removeBudget(deletingBudget.id);
-      toast.success("Anggaran berhasil dihapus!");
+      toast.success("Anggaran berhasil dihapus.");
     }
     setDeletingBudget(null);
   }
 
-  const cycleLabels: Record<string, string> = {
-    weekly: "Mingguan",
-    monthly: "Bulanan",
-    yearly: "Tahunan",
-  };
+  const sortedBudgets = [...budgets].sort((a, b) => b.amount - a.amount);
+  const totalTarget = budgets.reduce((sum, budget) => sum + budget.amount, 0);
 
   return (
-    <div className="flex flex-col h-full bg-surface-canvas">
-      <AppHeader
-        title="Atur Anggaran"
+    <>
+      <FormPageTemplate
+        title="Atur anggaran"
         onBack={() => navigate(-1)}
-        action={
-          <SmallIconButton
-            onClick={() => navigate("/settings/budgets/add")}
-            icon={Plus}
-            variant="lime"
+        headerAction={
+          <BrutalButton
+            variant="primary"
             size="sm"
-            strokeWidth={3}
-          />
+            onClick={() => navigate("/settings/budgets/add")}
+          >
+            <Plus size={14} strokeWidth={2.5} />
+            Tambah
+          </BrutalButton>
         }
-      />
+      >
+        <div className="flex flex-col gap-4 p-4 pb-8">
+          {/* ── Summary Strip ──────────────────────────────────────────────── */}
+          <div className="flex items-center justify-between gap-3 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3.5">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-ink-muted">
+                Total target anggaran
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-ink-primary tabular-nums">
+                {budgets.length} anggaran aktif
+              </p>
+            </div>
+            <p className="font-mono text-[18px] font-bold text-ink-primary tabular-nums shrink-0">
+              {formatIDR(totalTarget)}
+            </p>
+          </div>
 
-      <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 pb-24">
-        {budgets.length === 0 ? (
-          <EmptyState
-            icon={Target}
-            title="Belum ada anggaran"
-            description="Buat anggaran untuk membatasi pengeluaran per kategori."
-            bgColor="bg-sem-warning-surface"
-          />
-        ) : (
-          budgets.map((budget) => {
-            const catIds = budget.categoryIds || [];
-            const cat = catIds.length > 0 ? expenseCategories.find((c) => c.id === catIds[0]) : null;
-            const tok = getColorToken(cat?.colorClass);
-            const IconComp =
-              (LucideIcons as unknown as Record<string, LucideIcon | undefined>)[
-                cat?.icon || "Target"
-              ] ?? LucideIcons.Target;
-
-            return (
-              <div
-                key={budget.id}
-                className="flex items-center gap-3 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3.5 shadow-brutal-sm"
-              >
-                <div
-                  className={cn(
-                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border-[1.5px] border-ink-primary",
-                    tok.surfaceClass
-                  )}
-                >
-                  <IconComp size={20} strokeWidth={2.5} className={tok.inkClass} />
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-ink-primary truncate">
-                    {budget.name || cat?.name || "Anggaran"}
-                  </p>
-                  <p className="text-[11px] font-semibold text-ink-muted truncate mt-0.5">
-                    {catIds.length} Kategori
-                  </p>
-                  <p className="font-mono text-xs font-bold text-sem-expense tabular-nums mt-1">
-                    {formatIDR(budget.amount)}{" "}
-                    <span className="font-sans font-medium text-ink-muted">
-                      / {cycleLabels[budget.cycle]}
-                    </span>
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <SmallIconButton
-                    onClick={() => navigate(`/settings/budgets/edit/${budget.id}`)}
-                    icon={Pencil}
-                    variant="lime"
-                    size="sm"
-                  />
-                  <SmallIconButton
-                    onClick={() => setDeletingBudget(budget)}
-                    icon={Trash2}
-                    variant="rose"
-                    size="sm"
-                  />
-                </div>
+          {sortedBudgets.length === 0 ? (
+            <EmptyState
+              icon={Target}
+              title="Belum ada anggaran"
+              description="Buat anggaran untuk membatasi pengeluaran per kategori."
+              onClick={() => navigate("/settings/budgets/add")}
+            />
+          ) : (
+            <div>
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <h2 className="font-display text-sm font-bold text-ink-primary">
+                  Daftar anggaran
+                </h2>
+                <span className="text-[11px] font-medium text-ink-muted">
+                  Urut batas terbesar
+                </span>
               </div>
-            );
-          })
-        )}
-      </div>
 
+              <div className="overflow-hidden rounded-[8px] border border-ink-primary bg-surface-card divide-y divide-divider">
+                {sortedBudgets.map((budget) => {
+                  const catIds = budget.categoryIds || [];
+                  const firstCat =
+                    catIds.length > 0
+                      ? expenseCategories.find((c) => c.id === catIds[0])
+                      : undefined;
+                  const tok = getColorToken(firstCat?.colorClass);
+                  const budgetLabel = budget.name || firstCat?.name || "Anggaran";
 
+                  return (
+                    <div
+                      key={budget.id}
+                      className="flex items-stretch bg-surface-card"
+                    >
+                      <div
+                        className="w-1 shrink-0 rounded-none"
+                        style={{ backgroundColor: tok.accentHex }}
+                      />
+
+                      <div className="flex flex-1 min-w-0 items-center justify-between gap-3 px-3.5 py-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-bold text-ink-primary truncate">
+                            {budgetLabel}
+                          </p>
+                          <p className="mt-0.5 text-[11px] font-medium text-ink-muted truncate">
+                            {catIds.length} kategori, {CYCLE_LABELS[budget.cycle]}
+                          </p>
+                          <p className="mt-0.5 font-mono text-xs font-bold text-ink-primary tabular-nums">
+                            {formatIDR(budget.amount)}{" "}
+                            <span className="font-sans font-medium text-ink-muted">
+                              / {SHORT_CYCLE_LABELS[budget.cycle]}
+                            </span>
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <SmallIconButton
+                            onClick={() => navigate(`/settings/budgets/edit/${budget.id}`)}
+                            icon={Pencil}
+                            variant="white"
+                            size="sm"
+                            aria-label={`Edit ${budgetLabel}`}
+                          />
+                          <SmallIconButton
+                            onClick={() => setDeletingBudget(budget)}
+                            icon={Trash2}
+                            variant="rose"
+                            size="sm"
+                            aria-label={`Hapus ${budgetLabel}`}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="rounded-[8px] border border-ink-primary bg-surface-card p-3.5">
+            <p className="text-xs font-bold text-ink-primary">
+              Siklus anggaran bulanan
+            </p>
+            <p className="mt-1 text-xs font-medium leading-relaxed text-ink-muted">
+              Mengikuti tanggal mulai siklus yang diatur pada menu Profil dan pengaturan.
+            </p>
+          </div>
+        </div>
+      </FormPageTemplate>
 
       <ConfirmModal
         open={!!deletingBudget}
-        title="Hapus Anggaran"
+        title="Hapus anggaran"
         message="Yakin ingin menghapus anggaran ini?"
         confirmLabel="Hapus"
         cancelLabel="Batal"
@@ -127,6 +171,6 @@ export function BudgetSetupScreen() {
         onConfirm={handleDeleteConfirm}
         onCancel={() => setDeletingBudget(null)}
       />
-    </div>
+    </>
   );
 }

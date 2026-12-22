@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { User, Wallet, Plus, Trash2, Pencil, RefreshCw, ArchiveRestore } from "lucide-react";
+import { Wallet, Plus, Trash2, Pencil, RefreshCw, ArchiveRestore, Star } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -39,6 +39,7 @@ export function SettingsScreen() {
     archivedWallets,
     addWallet,
     updateWallet,
+    setPrimaryWallet,
     removeWallet,
     unarchiveWallet,
     reconcileAllWallets,
@@ -77,7 +78,7 @@ export function SettingsScreen() {
           `Dompet diarsipkan karena memiliki ${result.txCount} riwayat transaksi.`
         );
       } else {
-        toast.success("Dompet berhasil dihapus!");
+        toast.success("Dompet berhasil dihapus.");
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Gagal menghapus dompet.");
@@ -90,12 +91,23 @@ export function SettingsScreen() {
     setEditingWallet(null);
   }
 
+  async function handleSetPrimaryWallet(w: WalletType) {
+    try {
+      await setPrimaryWallet(w.id);
+      toast.success(`"${w.name}" dijadikan dompet utama.`);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Gagal mengatur dompet utama."
+      );
+    }
+  }
+
   async function handleReconcileAll() {
     try {
       setIsReconciling(true);
       const result = await reconcileAllWallets();
       if (result.fixed.length === 0) {
-        toast.success(`Semua ${result.checked} dompet sudah sinkron dengan transaksi!`);
+        toast.success(`Semua ${result.checked} dompet sudah sinkron dengan transaksi.`);
       } else {
         toast.success(`${result.fixed.length} dompet berhasil disinkronkan ulang.`);
       }
@@ -110,7 +122,7 @@ export function SettingsScreen() {
   async function handleRestoreWallet(w: WalletType) {
     try {
       await unarchiveWallet(w.id);
-      toast.success(`Dompet "${w.name}" dipulihkan!`);
+      toast.success(`Dompet "${w.name}" dipulihkan.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Gagal memulihkan dompet.");
     }
@@ -131,7 +143,7 @@ export function SettingsScreen() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast.success("Data berhasil diekspor!");
+      toast.success("Data berhasil diekspor.");
     } catch (error) {
       console.error("Export failed:", error);
       toast.error("Gagal mengekspor data.");
@@ -160,7 +172,7 @@ export function SettingsScreen() {
           ? ` (${report.repairs.length} penyesuaian otomatis diterapkan)`
           : "";
       toast.success(
-        `Berhasil impor ${report.transactionsCount} transaksi & ${report.walletsCount} dompet${extra}. Aplikasi akan dimuat ulang.`
+        `Berhasil impor ${report.transactionsCount} transaksi dan ${report.walletsCount} dompet${extra}. Aplikasi akan dimuat ulang.`
       );
       setTimeout(() => window.location.reload(), 1500);
     } catch (error) {
@@ -177,23 +189,20 @@ export function SettingsScreen() {
   }
 
   return (
-    <MainPageTemplate
-      title="Profil & Pengaturan"
-      headerIcon={<User size={20} strokeWidth={2.5} className="text-ink-primary" />}
-      bottomPadding="large"
-    >
-      <div className="flex flex-col gap-5 py-4">
-        {/* Profile Card */}
+    <MainPageTemplate title="Profil" bottomPadding="large">
+      <div className="flex flex-col gap-5 py-3">
+        {/* Profile Hero Banner */}
         <ProfileCard
-          name={user?.name || "User"}
+          name={user?.name || "Pengguna"}
+          billingStartDay={billingStartDay}
           onLogout={() => setLogoutConfirmOpen(true)}
         />
 
         {/* Wallets Section */}
         <div className="px-4">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted">
-              Dompet Saya ({wallets.length})
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <p className="text-xs font-semibold text-ink-muted">
+              Dompet saya ({wallets.length})
             </p>
             <div className="flex items-center gap-2">
               {wallets.length > 0 && (
@@ -202,9 +211,13 @@ export function SettingsScreen() {
                   size="sm"
                   onClick={handleReconcileAll}
                   disabled={isReconciling}
-                  className="flex items-center gap-1"
+                  className="border whitespace-nowrap"
                 >
-                  <RefreshCw size={12} strokeWidth={2.5} className={isReconciling ? "animate-spin" : ""} />
+                  <RefreshCw
+                    size={12}
+                    strokeWidth={2.25}
+                    className={isReconciling ? "animate-spin" : ""}
+                  />
                   Sinkron
                 </BrutalButton>
               )}
@@ -212,10 +225,10 @@ export function SettingsScreen() {
                 variant="primary"
                 size="sm"
                 onClick={() => setAddModalOpen(true)}
-                className="flex items-center gap-1.5"
+                className="whitespace-nowrap"
               >
                 <Plus size={13} strokeWidth={2.5} />
-                Tambah
+                Tambah dompet
               </BrutalButton>
             </div>
           </div>
@@ -224,30 +237,52 @@ export function SettingsScreen() {
             <EmptyState
               icon={Wallet}
               title="Belum ada dompet"
-              description="Tap di sini untuk menambahkan dompet baru."
-              bgColor="bg-brand-lime"
+              description="Ketuk di sini untuk menambahkan dompet baru."
+              bgColor="bg-surface-sand"
               onClick={() => setAddModalOpen(true)}
             />
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="rounded-[8px] border border-ink-primary bg-surface-card divide-y divide-divider overflow-hidden">
               {wallets.map((wallet) => (
-                <div key={wallet.id} className="relative">
-                  <WalletCard wallet={wallet} />
-                  <div className="absolute top-2.5 right-2.5 flex gap-1.5">
-                    <SmallIconButton
-                      onClick={() => setEditingWallet(wallet)}
-                      icon={Pencil}
-                      variant="lime"
-                      size="xs"
-                    />
-                    <SmallIconButton
-                      onClick={() => setDeletingWallet(wallet)}
-                      icon={Trash2}
-                      variant="rose"
-                      size="xs"
-                    />
-                  </div>
-                </div>
+                <WalletCard
+                  key={wallet.id}
+                  wallet={wallet}
+                  variant="row"
+                  actions={
+                    <>
+                      {!wallet.isPrimary && (
+                        <SmallIconButton
+                          type="button"
+                          onClick={() => handleSetPrimaryWallet(wallet)}
+                          icon={Star}
+                          variant="white"
+                          size="sm"
+                          shadow={false}
+                          title="Jadikan dompet utama"
+                          aria-label={`Jadikan ${wallet.name} dompet utama`}
+                        />
+                      )}
+                      <SmallIconButton
+                        type="button"
+                        onClick={() => setEditingWallet(wallet)}
+                        icon={Pencil}
+                        variant="white"
+                        size="sm"
+                        shadow={false}
+                        aria-label={`Edit dompet ${wallet.name}`}
+                      />
+                      <SmallIconButton
+                        type="button"
+                        onClick={() => setDeletingWallet(wallet)}
+                        icon={Trash2}
+                        variant="rose"
+                        size="sm"
+                        shadow={false}
+                        aria-label={`Hapus dompet ${wallet.name}`}
+                      />
+                    </>
+                  }
+                />
               ))}
             </div>
           )}
@@ -255,18 +290,20 @@ export function SettingsScreen() {
           {/* Archived Wallets */}
           {archivedWallets.length > 0 && (
             <div className="mt-4 pt-4 border-t border-dashed border-divider">
-              <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted mb-2">
-                Arsip Dompet ({archivedWallets.length})
+              <p className="text-xs font-semibold text-ink-muted mb-2">
+                Arsip dompet ({archivedWallets.length})
               </p>
-              <div className="flex flex-col gap-2">
+              <div className="rounded-[8px] border border-ink-primary bg-surface-card divide-y divide-divider overflow-hidden">
                 {archivedWallets.map((w) => (
                   <div
                     key={w.id}
-                    className="flex items-center justify-between gap-2 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card px-3.5 py-2.5 shadow-brutal-sm"
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-ink-primary truncate">{w.name}</p>
-                      <p className="font-mono text-[11px] font-semibold text-ink-muted tabular-nums">
+                      <p className="text-sm font-bold text-ink-primary truncate">
+                        {w.name}
+                      </p>
+                      <p className="font-mono text-xs font-semibold text-ink-muted tabular-nums">
                         Saldo: {formatIDR(w.balance)}
                       </p>
                     </div>
@@ -274,9 +311,9 @@ export function SettingsScreen() {
                       variant="secondary"
                       size="sm"
                       onClick={() => handleRestoreWallet(w)}
-                      className="flex items-center gap-1 shrink-0"
+                      className="border shrink-0"
                     >
-                      <ArchiveRestore size={12} strokeWidth={2.5} />
+                      <ArchiveRestore size={12} strokeWidth={2.25} />
                       Pulihkan
                     </BrutalButton>
                   </div>
@@ -298,7 +335,7 @@ export function SettingsScreen() {
           }}
         />
 
-        {/* AI Configuration Section */}
+        {/* AI Configuration Section (collapsed by default) */}
         <AiSettingsSection />
 
         {/* Backup & Restore Section */}
@@ -324,6 +361,7 @@ export function SettingsScreen() {
         onClose={() => setAddModalOpen(false)}
         onSave={addWallet}
         mode="add"
+        isFirstWallet={wallets.length === 0}
       />
 
       <WalletFormModal
@@ -336,7 +374,7 @@ export function SettingsScreen() {
 
       <ConfirmModal
         open={deletingWallet !== null}
-        title="Hapus / Arsipkan Dompet"
+        title="Hapus atau arsipkan dompet"
         message={`Jika "${deletingWallet?.name}" memiliki riwayat transaksi, dompet akan diarsipkan agar saldo dan transaksi lama tetap akurat. Jika belum ada transaksi, dompet akan dihapus permanen.`}
         confirmLabel="Lanjutkan"
         cancelLabel="Batal"
@@ -347,9 +385,9 @@ export function SettingsScreen() {
 
       <ConfirmModal
         open={importConfirmOpen}
-        title="Konfirmasi Impor"
+        title="Konfirmasi impor"
         message="Mengimpor data akan memvalidasi file backup terlebih dahulu, lalu mengganti data lokal saat ini secara atomik. Lanjutkan?"
-        confirmLabel="Ya, Impor"
+        confirmLabel="Ya, impor"
         cancelLabel="Batal"
         variant="warning"
         onConfirm={handleImportConfirm}
@@ -361,9 +399,9 @@ export function SettingsScreen() {
 
       <ConfirmModal
         open={logoutConfirmOpen}
-        title="Reset Profil"
-        message="Anda akan mereset profil dan menghapus semua data lokal. Pastikan sudah melakukan ekspor data jika diperlukan."
-        confirmLabel="Ya, Reset"
+        title="Reset profil"
+        message="Profil dan semua data lokal akan dihapus dari perangkat ini. Pastikan kamu sudah melakukan ekspor cadangan JSON jika diperlukan."
+        confirmLabel="Ya, reset"
         cancelLabel="Batal"
         variant="warning"
         onConfirm={handleLogoutConfirm}

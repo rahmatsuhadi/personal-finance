@@ -6,6 +6,7 @@ import { useWallets } from "@/hooks/useWallets";
 import { useTransactions } from "@/hooks/useTransactions";
 import { parseCurrency, formatRupiah, formatIDR } from "@/lib/utils";
 import { resolveCategoryId } from "@/lib/migrationHelpers";
+import { getColorToken } from "@/lib/colorMap";
 import { toast } from "sonner";
 import { useLocation } from "react-router-dom";
 
@@ -74,7 +75,7 @@ export function useAddTransactionForm() {
         if (matched) {
           setWalletId(matched.id);
           setWalletLabel(matched.name);
-          setWalletColor(matched.colorClass);
+          setWalletColor(getColorToken(matched.colorClass).accentHex);
           setWalletHint(`Saldo: ${formatIDR(matched.balance)}`);
         }
       }

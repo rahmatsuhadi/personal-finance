@@ -15,18 +15,18 @@ export function BrutalBadge({
   className,
 }: BrutalBadgeProps) {
   const variants = {
-    default: "bg-ink-primary text-white",
+    default: "bg-surface-hero text-surface-card",
     income: "bg-sem-income-surface text-sem-income",
     expense: "bg-sem-expense-surface text-sem-expense",
     transfer: "bg-sem-transfer-surface text-sem-transfer",
-    currency: "bg-sem-warning-surface text-sem-warning",
+    currency: "bg-surface-sand text-ink-primary",
   };
 
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border-[1.5px] border-ink-primary px-2.5 py-0.5",
-        "text-[11px] font-bold tracking-[0.02em] shadow-brutal-sm",
+        "inline-flex items-center rounded-[4px] border border-ink-primary px-2 py-0.5",
+        "text-[11px] font-bold leading-none",
         variants[variant],
         className
       )}

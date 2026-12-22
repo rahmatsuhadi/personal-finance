@@ -1,42 +1,46 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* ─── Refined Neo-Brutalism Design Tokens ───────────────────────────────────── */
+/* ─── Swiss Hybrid v3 (Refined Swiss Neo-Brutalist) Design Tokens ───────────── */
 :root {
   /* Surfaces & Ink */
-  --surface-canvas: #F7F4ED;
-  --surface-card: #FFFFFF;
-  --surface-subtle: #EFECE3;
-  --surface-backdrop: #EAE5D9;
-  --border-divider: #E6E1D6;
-  --ink-primary: #111111;
-  --ink-muted: #5C5850;
+  --surface-canvas: #EAE8DF;
+  --surface-card: #F8F7F1;
+  --surface-sand: #E5D8B8;
+  --surface-hero: #1B2B24;
+  --surface-hero-facet: #233C31;
+  --surface-hero-pine: #263B32;
+  --surface-subtle: #E2DFD4;
+  --surface-backdrop: #DCD9CE;
+  --border-divider: #D3D0C4;
+  --ink-primary: #20211E;
+  --ink-muted: #525048;
+  --ink-on-dark-muted: #D6D8CE;
 
-  /* Brand & AI */
-  --brand-lime: #C6F135;
-  --ai-violet: #6D28D9;
-  --ai-violet-surface: #F3E8FF;
+  /* Brand */
+  --brand-lime: #B6D83C;
 
   /* Semantic Finance */
-  --sem-income: #0D7A4B;
-  --sem-income-surface: #E6F7EE;
-  --sem-expense: #C92A2A;
-  --sem-expense-surface: #FDECEC;
-  --sem-warning: #825400;
-  --sem-warning-icon: #9A6700;
-  --sem-warning-surface: #FFF4CC;
-  --sem-transfer: #1D4ED8;
-  --sem-transfer-surface: #EFF6FF;
+  --sem-income: #246B50;
+  --sem-income-surface: #E2EFE9;
+  --sem-expense: #B94B43;
+  --sem-expense-surface: #F7E7E5;
+  --sem-warning: #6E4A0B;
+  --sem-warning-icon: #9C6A1B;
+  --sem-warning-surface: #F4EAD3;
+  --sem-transfer: #3559B7;
+  --sem-transfer-surface: #E7EDF9;
 
   /* Radius & Shadows — orthogonal right-downward only */
   --radius-card: 8px;
-  --radius-control: 6px;
+  --radius-chip: 4px;
+  --radius-control: 8px;
   --radius-sheet: 16px;
   --radius-pill: 9999px;
 
-  --shadow-brutal-sm: 2px 2px 0px 0px #111111;
-  --shadow-brutal-md: 3px 3px 0px 0px #111111;
-  --shadow-brutal-lg: 4px 4px 0px 0px #111111;
+  --shadow-brutal-sm: 2px 2px 0px 0px #20211E;
+  --shadow-brutal-md: 3px 3px 0px 0px #20211E;
+  --shadow-brutal-lg: 4px 4px 0px 0px #20211E;
 
   /* Safe area support for mobile */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -50,17 +54,20 @@
   /* Surfaces & Ink */
   --color-surface-canvas: var(--surface-canvas);
   --color-surface-card: var(--surface-card);
+  --color-surface-sand: var(--surface-sand);
+  --color-surface-hero: var(--surface-hero);
+  --color-surface-hero-facet: var(--surface-hero-facet);
+  --color-surface-hero-pine: var(--surface-hero-pine);
   --color-surface-subtle: var(--surface-subtle);
   --color-surface-backdrop: var(--surface-backdrop);
   --color-border-divider: var(--border-divider);
   --color-divider: var(--border-divider);
   --color-ink-primary: var(--ink-primary);
   --color-ink-muted: var(--ink-muted);
+  --color-ink-on-dark-muted: var(--ink-on-dark-muted);
 
-  /* Brand & AI */
+  /* Brand */
   --color-brand-lime: var(--brand-lime);
-  --color-ai-violet: var(--ai-violet);
-  --color-ai-violet-surface: var(--ai-violet-surface);
 
   /* Semantic Finance */
   --color-sem-income: var(--sem-income);
@@ -74,12 +81,13 @@
   --color-sem-transfer-surface: var(--sem-transfer-surface);
 
   /* Typography */
-  --font-display: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* Radius */
   --radius-card: var(--radius-card);
+  --radius-chip: var(--radius-chip);
   --radius-control: var(--radius-control);
   --radius-sheet: var(--radius-sheet);
   --radius-pill: var(--radius-pill);
@@ -152,7 +160,7 @@
 
   .tactile-md:active:not(:disabled) {
     transform: translate(3px, 3px);
-    box-shadow: 0px 0px 0px 0px #111111;
+    box-shadow: 0px 0px 0px 0px #20211E;
   }
 
   .tactile-sm {
@@ -162,12 +170,12 @@
 
   .tactile-sm:hover:not(:disabled) {
     transform: translate(1px, 1px);
-    box-shadow: 1px 1px 0px 0px #111111;
+    box-shadow: 1px 1px 0px 0px #20211E;
   }
 
   .tactile-sm:active:not(:disabled) {
     transform: translate(2px, 2px);
-    box-shadow: 0px 0px 0px 0px #111111;
+    box-shadow: 0px 0px 0px 0px #20211E;
   }
 
   .tactile-flat {

@@ -313,6 +313,7 @@ export function migrateDatasetV7ToV8(input: LegacyDatasetInput): MigratedDataset
       initialBalance,
       balance: reconciledBalance,
       isArchived: Boolean(w.isArchived),
+      isPrimary: Boolean(w.isPrimary) && !Boolean(w.isArchived),
       lastReconciledAt:
         typeof w.lastReconciledAt === "number" && Number.isFinite(w.lastReconciledAt)
           ? w.lastReconciledAt
@@ -320,6 +321,19 @@ export function migrateDatasetV7ToV8(input: LegacyDatasetInput): MigratedDataset
       updatedAt: typeof w.updatedAt === "number" && Number.isFinite(w.updatedAt) ? w.updatedAt : now,
     });
   });
+
+  // Enforce invariant: exactly one active wallet is primary when active wallets exist.
+  const activeWallets = wallets.filter((w) => !w.isArchived);
+  if (activeWallets.length > 0) {
+    const explicitPrimary = activeWallets.find((w) => w.isPrimary) ?? activeWallets[0];
+    for (const w of wallets) {
+      w.isPrimary = !w.isArchived && w.id === explicitPrimary.id;
+    }
+  } else {
+    for (const w of wallets) {
+      w.isPrimary = false;
+    }
+  }
 
   const budgets: Budget[] = [];
   for (const b of input.budgets ?? []) {

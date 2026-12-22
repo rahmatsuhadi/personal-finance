@@ -1,21 +1,18 @@
-import { ChevronLeft, ChevronRight, X, ArrowDown, ArrowUp, ArrowLeftRight, Inbox } from "lucide-react";
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { ChevronLeft, ChevronRight, Inbox, Plus, X } from "lucide-react";
 import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
+
 import { cn, formatIDR } from "@/lib/utils";
-import { SmallIconButton } from "@/components/atoms/SmallIconButton";
+import { BrutalButton, SmallIconButton } from "@/components/atoms";
+import { TransactionItem } from "@/components/molecules";
 import { type Category, type Transaction } from "@/db/db";
 
-const TYPE_ICON: Record<Transaction["type"], React.ReactNode> = {
-  income: <ArrowDown size={18} strokeWidth={2.5} />,
-  expense: <ArrowUp size={18} strokeWidth={2.5} />,
-  transfer: <ArrowLeftRight size={18} strokeWidth={2.5} />,
-};
-
-const TYPE_TEXT_COLOR: Record<Transaction["type"], string> = {
-  income: "text-sem-income",
-  expense: "text-sem-expense",
-  transfer: "text-sem-transfer",
-};
+function capitalizeFirst(value: string): string {
+  if (!value) return value;
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
 
 export interface CalendarDayDrawerProps {
   selectedDate: Date;
@@ -36,119 +33,159 @@ export function CalendarDayDrawer({
   onNextDay,
   onTxClick,
 }: CalendarDayDrawerProps) {
-  const dateLabel = format(selectedDate, "EEEE, d MMMM yyyy", { locale: idLocale });
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  const dateStr = format(selectedDate, "yyyy-MM-dd");
+  const dateLabel = capitalizeFirst(
+    format(selectedDate, "EEEE, d MMM yyyy", { locale: idLocale })
+  );
 
   const income = transactions
     .filter((t) => t.type === "income")
-    .reduce((s, t) => s + t.amount, 0);
+    .reduce((sum, t) => sum + t.amount, 0);
   const expense = transactions
     .filter((t) => t.type === "expense")
-    .reduce((s, t) => s + t.amount, 0);
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const handleAddTransaction = () => {
+    onClose();
+    navigate("/add", { state: { initialTx: { date: dateStr } } });
+  };
 
   return (
     <>
-      <div className="fixed inset-0 z-[55] bg-ink-primary/50" onClick={onClose} />
       <div
+        className="fixed inset-0 z-[65] bg-ink-primary/50"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Transaksi ${dateLabel}`}
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-[60] mx-auto w-full max-w-[430px] max-h-[75vh] flex flex-col",
-          "rounded-t-[16px] border-t-2 sm:border-x-2 border-ink-primary bg-surface-canvas",
-          "pb-[calc(var(--safe-bottom)+16px)]",
+          "fixed bottom-0 left-0 right-0 z-[70] mx-auto w-full max-w-[430px] max-h-[80vh] flex flex-col",
+          "rounded-t-[16px] border-t-2 border-x-2 border-ink-primary bg-surface-card",
+          "pb-[var(--safe-bottom)]",
           "animate-in slide-in-from-bottom duration-200"
         )}
       >
+        {/* Drag Handle */}
+        <div className="flex justify-center pt-2.5 pb-1 shrink-0">
+          <span className="h-1 w-10 rounded-full bg-divider" aria-hidden="true" />
+        </div>
+
         {/* Header */}
-        <div className="flex items-center border-b border-divider px-4 py-3 shrink-0">
-          <SmallIconButton
-            onClick={onPrevDay}
-            icon={ChevronLeft}
-            variant="white"
-            size="sm"
-            className="mr-2"
-          />
-          <p className="flex-1 text-center font-display text-xs font-bold text-ink-primary">
+        <div className="flex items-center gap-2 border-b border-divider px-4 pt-1 pb-3 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <SmallIconButton
+              onClick={onPrevDay}
+              icon={ChevronLeft}
+              variant="white"
+              size="sm"
+              shadow={false}
+              aria-label="Hari sebelumnya"
+            />
+            <SmallIconButton
+              onClick={onNextDay}
+              icon={ChevronRight}
+              variant="white"
+              size="sm"
+              shadow={false}
+              aria-label="Hari berikutnya"
+            />
+          </div>
+
+          <p className="flex-1 text-center font-display text-[14px] font-bold text-ink-primary truncate px-1">
             {dateLabel}
           </p>
-          <SmallIconButton
-            onClick={onNextDay}
-            icon={ChevronRight}
-            variant="white"
-            size="sm"
-            className="ml-2"
-          />
+
           <SmallIconButton
             onClick={onClose}
             icon={X}
             variant="white"
             size="sm"
-            className="ml-2"
+            shadow={false}
+            aria-label="Tutup"
           />
         </div>
 
-        {/* Summary strip */}
-        {transactions.length > 0 && (
-          <div className="grid grid-cols-2 gap-2.5 px-4 py-3 shrink-0">
-            <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-sem-income-surface text-sem-income p-2.5 text-center shadow-brutal-sm">
-              <p className="text-[11px] font-bold uppercase tracking-[0.04em]">Masuk</p>
-              <p className="font-mono text-xs font-bold tabular-nums">{formatIDR(income)}</p>
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-3.5">
+          {/* Daily Summary Strip */}
+          <div className="grid grid-cols-2 divide-x divide-divider overflow-hidden rounded-[8px] border border-ink-primary bg-surface-card">
+            <div className="min-w-0 px-3 py-2.5">
+              <p className="text-[11px] font-medium text-ink-muted">Masuk</p>
+              <p className="font-mono text-[14px] font-bold tabular-nums text-sem-income truncate mt-0.5">
+                {income > 0 ? `+${formatIDR(income)}` : formatIDR(0)}
+              </p>
             </div>
-            <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-sem-expense-surface text-sem-expense p-2.5 text-center shadow-brutal-sm">
-              <p className="text-[11px] font-bold uppercase tracking-[0.04em]">Keluar</p>
-              <p className="font-mono text-xs font-bold tabular-nums">{formatIDR(expense)}</p>
+            <div className="min-w-0 px-3 py-2.5">
+              <p className="text-[11px] font-medium text-ink-muted">Keluar</p>
+              <p className="font-mono text-[14px] font-bold tabular-nums text-sem-expense truncate mt-0.5">
+                {expense > 0 ? `-${formatIDR(expense)}` : formatIDR(0)}
+              </p>
             </div>
           </div>
-        )}
 
-        {/* Transaction List */}
-        <div className="overflow-y-auto flex-1">
+          {/* Ledger List */}
           {transactions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-10 gap-2">
-              <Inbox size={48} strokeWidth={2.5} className="text-ink-muted/60 mb-2" />
-              <p className="text-xs font-semibold text-ink-muted">
-                Tidak ada transaksi hari ini
+            <div className="flex flex-col items-center justify-center gap-2 rounded-[8px] border border-divider bg-surface-canvas/50 px-4 py-8 text-center">
+              <Inbox size={32} strokeWidth={1.75} className="text-ink-muted" />
+              <p className="text-[12px] font-medium text-ink-muted">
+                Belum ada transaksi di tanggal ini
               </p>
             </div>
           ) : (
-            <ul className="mx-4 mb-4 overflow-hidden rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card shadow-brutal-sm divide-y divide-divider">
-              {transactions.map((tx) => (
-                <li key={tx.id}>
-                  <button
-                    type="button"
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-0.5">
+                <p className="font-display text-[12px] font-bold text-ink-primary">
+                  Daftar transaksi
+                </p>
+                <span className="font-mono text-[11px] font-medium tabular-nums text-ink-muted">
+                  {transactions.length} transaksi
+                </span>
+              </div>
+
+              <div className="overflow-hidden rounded-[8px] border border-ink-primary bg-surface-card divide-y divide-divider">
+                {transactions.map((tx) => (
+                  <TransactionItem
+                    key={tx.id}
+                    transaction={tx}
+                    categoryName={
+                      tx.categoryId ? categoryMap?.get(tx.categoryId)?.name : undefined
+                    }
                     onClick={() => onTxClick(tx)}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left bg-surface-card tactile-flat cursor-pointer"
-                  >
-                    <span
-                      className={cn(
-                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary",
-                        tx.type === "income" && "bg-sem-income-surface text-sem-income",
-                        tx.type === "expense" && "bg-sem-expense-surface text-sem-expense",
-                        tx.type === "transfer" && "bg-sem-transfer-surface text-sem-transfer"
-                      )}
-                    >
-                      {TYPE_ICON[tx.type]}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-ink-primary truncate">{tx.description}</p>
-                      <p className="text-[11px] font-medium text-ink-muted truncate">
-                        {tx.type === "transfer"
-                          ? "Transfer"
-                          : (tx.categoryId ? categoryMap?.get(tx.categoryId)?.name : undefined) ??
-                            "Tanpa Kategori"}
-                      </p>
-                    </div>
-                    <p
-                      className={cn(
-                        "font-mono text-sm font-bold tabular-nums shrink-0",
-                        TYPE_TEXT_COLOR[tx.type]
-                      )}
-                    >
-                      {tx.type === "income" ? "+" : tx.type === "expense" ? "-" : ""}
-                      {formatIDR(tx.amount)}
-                    </p>
-                  </button>
-                </li>
-              ))}
-            </ul>
+                  />
+                ))}
+              </div>
+
+              <p className="text-[11px] font-medium text-ink-muted px-0.5">
+                Ketuk transaksi untuk melihat detail, edit, atau hapus.
+              </p>
+            </div>
           )}
+        </div>
+
+        {/* Sticky Bottom Footer */}
+        <div className="shrink-0 border-t border-divider bg-surface-card px-4 py-3">
+          <BrutalButton
+            variant="primary"
+            size="lg"
+            fullWidth
+            onClick={handleAddTransaction}
+          >
+            <Plus size={16} strokeWidth={2.5} />
+            <span>Tambah transaksi</span>
+          </BrutalButton>
         </div>
       </div>
     </>

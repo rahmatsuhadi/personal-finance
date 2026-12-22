@@ -10,9 +10,10 @@ export interface ChatInputBarProps {
 
 export function ChatInputBar({ onSend, disabled, className }: ChatInputBarProps) {
   const [input, setInput] = useState("");
+  const canSend = Boolean(input.trim()) && !disabled;
 
   const handleSend = () => {
-    if (!input.trim() || disabled) return;
+    if (!canSend) return;
     onSend(input);
     setInput("");
   };
@@ -27,7 +28,7 @@ export function ChatInputBar({ onSend, disabled, className }: ChatInputBarProps)
   return (
     <div
       className={cn(
-        "flex gap-2 border-t-[1.5px] border-ink-primary bg-surface-card px-4 py-3",
+        "flex items-center gap-2 border-t-[1.5px] border-ink-primary bg-surface-card px-4 py-3",
         className
       )}
       style={{ paddingBottom: "calc(var(--safe-bottom) + 12px)" }}
@@ -37,28 +38,29 @@ export function ChatInputBar({ onSend, disabled, className }: ChatInputBarProps)
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Tanya sesuatu tentang keuanganmu..."
+        placeholder="Tanya soal keuanganmu"
         disabled={disabled}
+        aria-label="Pesan untuk Luna"
         className={cn(
-          "flex-1 rounded-[6px] border-[1.5px] border-ink-primary bg-surface-canvas px-3.5 py-2.5",
-          "text-sm font-medium text-ink-primary placeholder:text-ink-muted/60",
-          "shadow-brutal-sm outline-none transition-all duration-75",
-          "focus:bg-surface-card focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[1px_1px_0px_0px_#111111]",
-          disabled && "opacity-50"
+          "min-w-0 flex-1 rounded-[8px] border border-ink-primary bg-surface-canvas px-3.5 py-2.5",
+          "text-sm font-medium text-ink-primary placeholder:text-ink-muted",
+          "outline-none transition-colors focus:border-[1.5px] focus:bg-surface-card",
+          disabled && "opacity-60"
         )}
       />
       <button
         type="button"
         onClick={handleSend}
-        disabled={!input.trim() || disabled}
+        disabled={!canSend}
+        aria-label="Kirim pesan"
         className={cn(
-          "flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border-[1.5px] border-ink-primary",
-          input.trim() && !disabled
-            ? "bg-ai-violet text-white tactile-sm cursor-pointer"
-            : "bg-surface-subtle text-ink-muted opacity-50 cursor-not-allowed"
+          "flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px]",
+          canSend
+            ? "cursor-pointer border-[1.5px] border-ink-primary bg-brand-lime text-ink-primary tactile-sm"
+            : "cursor-not-allowed border border-ink-primary/40 bg-surface-subtle text-ink-muted opacity-60"
         )}
       >
-        <Send size={16} strokeWidth={2.5} />
+        <Send size={16} strokeWidth={2.25} />
       </button>
     </div>
   );

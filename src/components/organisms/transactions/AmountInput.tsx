@@ -15,36 +15,48 @@ export function AmountInput({
 }: AmountInputProps) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor="tx-amount"
-        className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted"
+      <div
+        className={cn(
+          "rounded-[8px] border-2 bg-surface-hero px-4 py-4 shadow-brutal-md transition-colors",
+          error ? "border-sem-expense" : "border-ink-primary"
+        )}
       >
-        Nominal (Rp)
-      </label>
-      <div className="relative">
-        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm font-bold text-ink-muted">
-          Rp
-        </span>
-        <input
-          id="tx-amount"
-          type="text"
-          inputMode="numeric"
-          placeholder="0"
-          value={amount}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
-          className={cn(
-            "w-full rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card pl-10 pr-3.5 py-2.5",
-            "font-mono text-base font-bold text-ink-primary tabular-nums placeholder:text-ink-muted/60",
-            "shadow-brutal-sm outline-none transition-all duration-75",
-            "focus:translate-x-[1px] focus:translate-y-[1px] focus:shadow-[1px_1px_0px_0px_#111111]",
-            error && "border-sem-expense",
-            disabled && "bg-surface-subtle text-ink-muted cursor-not-allowed"
-          )}
-        />
+        <label
+          htmlFor="tx-amount"
+          className="block text-xs font-medium text-ink-on-dark-muted mb-2"
+        >
+          Nominal
+        </label>
+        <div className="flex items-baseline gap-2">
+          <span className="font-mono text-[18px] font-bold text-brand-lime shrink-0 select-none">
+            Rp
+          </span>
+          <input
+            id="tx-amount"
+            type="text"
+            inputMode="numeric"
+            placeholder="0"
+            value={amount}
+            onChange={(e) => onChange(e.target.value)}
+            disabled={disabled}
+            className={cn(
+              "w-full min-w-0 bg-transparent outline-none",
+              "font-mono text-[28px] font-bold leading-tight text-surface-card tabular-nums",
+              "placeholder:text-ink-on-dark-muted/40",
+              disabled && "text-ink-on-dark-muted cursor-not-allowed"
+            )}
+          />
+        </div>
+        {disabled && (
+          <p className="mt-2 text-[11px] font-medium text-ink-on-dark-muted">
+            Dihitung otomatis dari rincian barang
+          </p>
+        )}
       </div>
       {error && (
-        <p className="text-xs font-bold text-sem-expense">{error}</p>
+        <p className="inline-flex self-start rounded-[4px] border border-ink-primary bg-surface-card px-2 py-0.5 text-[11px] font-semibold text-sem-expense">
+          {error}
+        </p>
       )}
     </div>
   );

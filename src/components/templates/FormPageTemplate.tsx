@@ -5,7 +5,7 @@ export interface FormPageTemplateProps {
   title: string;
   onBack?: () => void;
   headerAction?: React.ReactNode;
-  /** @deprecated Unified white header is enforced; this prop is ignored. */
+  /** @deprecated Unified canvas header is enforced; this prop is ignored. */
   headerBg?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -19,17 +19,13 @@ export function FormPageTemplate({
   footer,
 }: FormPageTemplateProps) {
   return (
-    <div className="flex flex-col min-h-full bg-surface-canvas">
-      <AppHeader
-        title={title}
-        onBack={onBack}
-        action={headerAction}
-      />
-      <div className="flex-1 flex flex-col">
+    <div className="flex flex-col h-full overflow-hidden bg-surface-canvas">
+      <AppHeader title={title} onBack={onBack} action={headerAction} />
+      <div className="flex-1 overflow-y-auto flex flex-col">
         {children}
       </div>
       {footer && (
-        <div className="sticky bottom-0 bg-surface-card border-t-[1.5px] border-ink-primary p-4 pb-[calc(var(--safe-bottom)+16px)]">
+        <div className="shrink-0 bg-surface-card border-t-[1.5px] border-ink-primary px-4 pt-3 pb-[calc(var(--safe-bottom)+14px)]">
           {footer}
         </div>
       )}

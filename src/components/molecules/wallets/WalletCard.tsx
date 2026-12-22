@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { type Wallet } from "@/db/db";
 import { getColorToken } from "@/lib/colorMap";
 import { cn } from "@/lib/utils";
@@ -21,30 +22,44 @@ function formatBalance(amount: number, currency: "IDR" | "USD"): string {
 
 // ─── WalletCard Molecule ──────────────────────────────────────────────────────
 
-interface WalletCardProps {
+export interface WalletCardProps {
   wallet: Wallet;
   compact?: boolean;
+  variant?: "card" | "row";
+  actions?: ReactNode;
   onClick?: () => void;
+  className?: string;
 }
 
-export function WalletCard({ wallet, compact = false, onClick }: WalletCardProps) {
+export function WalletCard({
+  wallet,
+  compact = false,
+  variant = "card",
+  actions,
+  onClick,
+  className,
+}: WalletCardProps) {
   const token = getColorToken(wallet.colorClass);
 
   if (compact) {
     return (
       <div
         className={cn(
-          "flex items-center gap-3 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3 shadow-brutal-sm",
-          onClick && "tactile-sm cursor-pointer"
+          "flex items-stretch overflow-hidden rounded-[8px] border border-ink-primary bg-surface-card",
+          onClick && "tactile-flat cursor-pointer",
+          className
         )}
         onClick={onClick}
       >
-        <div className={cn("w-1.5 self-stretch rounded-full shrink-0", token.swatchClass)} />
-        <div className="flex-1 min-w-0">
-          <p className="text-xs font-bold text-ink-muted truncate">
+        <div
+          className="w-1 shrink-0 rounded-none"
+          style={{ backgroundColor: token.accentHex }}
+        />
+        <div className="flex-1 min-w-0 px-3 py-2.5">
+          <p className="text-xs font-semibold text-ink-muted truncate">
             {wallet.name}
           </p>
-          <p className="font-mono text-sm font-bold text-ink-primary tabular-nums truncate">
+          <p className="font-mono text-sm font-bold text-ink-primary tabular-nums truncate mt-0.5">
             {formatBalance(wallet.balance, wallet.currency)}
           </p>
         </div>
@@ -52,44 +67,73 @@ export function WalletCard({ wallet, compact = false, onClick }: WalletCardProps
     );
   }
 
-  return (
-    <div
-      className={cn(
-        "flex gap-3 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-4 shadow-brutal-md",
-        onClick && "tactile-md cursor-pointer"
-      )}
-      onClick={onClick}
-    >
-      <div className={cn("w-1.5 self-stretch rounded-full shrink-0", token.swatchClass)} />
-      <div className="flex-1 min-w-0">
-        {/* Header */}
-        <div className="flex items-start justify-between mb-3">
-          <div className="flex flex-col items-start gap-1 min-w-0">
-            <span
-              className={cn(
-                "inline-block rounded-full px-2 py-0.5 text-[11px] font-bold",
-                token.surfaceClass,
-                token.inkClass
-              )}
-            >
-              Dompet
-            </span>
-            <h3 className="font-display text-base font-bold text-ink-primary truncate w-full">
+  if (variant === "row") {
+    return (
+      <div
+        className={cn(
+          "flex items-center gap-3 px-3.5 py-3 bg-surface-card",
+          onClick && "tactile-flat cursor-pointer",
+          className
+        )}
+        onClick={onClick}
+      >
+        <div
+          className="w-1 self-stretch shrink-0 rounded-none"
+          style={{ backgroundColor: token.accentHex }}
+        />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <p className="font-display text-sm font-bold text-ink-primary leading-tight truncate">
               {wallet.name}
-            </h3>
+            </p>
+            {wallet.isPrimary && (
+              <span className="shrink-0 rounded-[4px] border border-ink-primary bg-surface-sand px-1.5 py-0.5 text-[11px] font-semibold leading-none text-ink-primary">
+                Utama
+              </span>
+            )}
           </div>
-        </div>
-
-        {/* Balance */}
-        <div>
-          <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">
-            Saldo
-          </span>
-          <p className="font-mono text-xl font-bold text-ink-primary leading-tight tabular-nums truncate">
+          <p className="font-mono text-xs font-semibold text-ink-muted tabular-nums truncate mt-0.5">
             {formatBalance(wallet.balance, wallet.currency)}
           </p>
         </div>
+        {actions && (
+          <div className="flex items-center gap-1.5 shrink-0">{actions}</div>
+        )}
       </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3 rounded-[8px] border border-ink-primary bg-surface-card px-3.5 py-3",
+        onClick && "tactile-flat cursor-pointer",
+        className
+      )}
+      onClick={onClick}
+    >
+      <div
+        className="w-1 self-stretch shrink-0 rounded-none"
+        style={{ backgroundColor: token.accentHex }}
+      />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <p className="font-display text-sm font-bold text-ink-primary leading-tight truncate">
+            {wallet.name}
+          </p>
+          {wallet.isPrimary && (
+            <span className="shrink-0 rounded-[4px] border border-ink-primary bg-surface-sand px-1.5 py-0.5 text-[11px] font-semibold leading-none text-ink-primary">
+              Utama
+            </span>
+          )}
+        </div>
+        <p className="font-mono text-sm font-bold text-ink-primary tabular-nums truncate mt-0.5">
+          {formatBalance(wallet.balance, wallet.currency)}
+        </p>
+      </div>
+      {actions && (
+        <div className="flex items-center gap-1.5 shrink-0">{actions}</div>
+      )}
     </div>
   );
 }

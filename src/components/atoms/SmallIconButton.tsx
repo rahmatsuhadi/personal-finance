@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 
 export interface SmallIconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon: LucideIcon;
-  variant?: "lime" | "rose" | "purple" | "cyan" | "yellow" | "transparent" | "white" | "black";
+  variant?: "lime" | "rose" | "purple" | "sand" | "cyan" | "yellow" | "transparent" | "white" | "black";
   size?: "xs" | "sm" | "md" | "lg";
   shadow?: boolean;
   strokeWidth?: number;
@@ -16,27 +16,28 @@ export const SmallIconButton = forwardRef<HTMLButtonElement, SmallIconButtonProp
       icon: Icon,
       variant = "white",
       size = "sm",
-      shadow = true,
-      strokeWidth = 2.5,
+      shadow = false,
+      strokeWidth = 2.25,
       className,
       ...props
     },
     ref
   ) => {
     const baseClass = cn(
-      "flex items-center justify-center rounded-[6px] border-[1.5px] shrink-0 select-none cursor-pointer",
+      "flex items-center justify-center rounded-[8px] border shrink-0 select-none cursor-pointer",
       "disabled:opacity-50 disabled:pointer-events-none"
     );
 
     const variants = {
-      lime: "border-ink-primary bg-brand-lime text-ink-primary",
-      rose: "border-ink-primary bg-sem-expense text-white",
-      purple: "border-ink-primary bg-ai-violet-surface text-ai-violet",
-      cyan: "border-ink-primary bg-[#E5F7FC] text-[#0C5E78]",
-      yellow: "border-ink-primary bg-sem-warning-surface text-sem-warning",
+      lime: "border-ink-primary border-[1.5px] bg-brand-lime text-ink-primary",
+      rose: "border-ink-primary bg-surface-card text-sem-expense",
+      purple: "border-ink-primary bg-surface-sand text-ink-primary",
+      sand: "border-ink-primary bg-surface-sand text-ink-primary",
+      cyan: "border-ink-primary bg-surface-card text-ink-primary",
+      yellow: "border-ink-primary bg-surface-sand text-ink-primary",
       transparent: "border-transparent bg-transparent text-ink-primary",
       white: "border-ink-primary bg-surface-card text-ink-primary",
-      black: "border-ink-primary bg-ink-primary text-white",
+      black: "border-ink-primary bg-surface-hero text-surface-card",
     };
 
     const sizes = {
@@ -47,7 +48,7 @@ export const SmallIconButton = forwardRef<HTMLButtonElement, SmallIconButtonProp
     };
 
     const iconSizes = {
-      xs: 12,
+      xs: 13,
       sm: 14,
       md: 16,
       lg: 18,
@@ -58,13 +59,7 @@ export const SmallIconButton = forwardRef<HTMLButtonElement, SmallIconButtonProp
     return (
       <button
         ref={ref}
-        className={cn(
-          baseClass,
-          variants[variant],
-          sizes[size],
-          shadowClass,
-          className
-        )}
+        className={cn(baseClass, variants[variant], sizes[size], shadowClass, className)}
         {...props}
       >
         <Icon size={iconSizes[size]} strokeWidth={strokeWidth} />

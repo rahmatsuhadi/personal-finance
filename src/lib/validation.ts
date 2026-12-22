@@ -145,6 +145,7 @@ export const WalletCreateSchema = z.object({
   currency: z.enum(["IDR", "USD"]).default("IDR"),
   colorClass: z.string().trim().min(1).default("brutal-lime"),
   initialBalance: z.number().finite("Saldo awal harus berupa angka valid.").default(0),
+  isPrimary: z.boolean().optional().default(false),
 });
 
 export const WalletUpdateSchema = z.object({
@@ -153,6 +154,7 @@ export const WalletUpdateSchema = z.object({
   colorClass: z.string().trim().min(1).optional(),
   targetBalance: z.number().finite("Saldo harus berupa angka valid.").optional(),
   isArchived: z.boolean().optional(),
+  isPrimary: z.boolean().optional(),
 });
 
 export type WalletCreateInput = z.input<typeof WalletCreateSchema>;
@@ -173,6 +175,7 @@ export function sanitizeWalletCreateInput(
     initialBalance: d.initialBalance,
     balance: d.initialBalance,
     isArchived: false,
+    isPrimary: d.isPrimary,
   });
 }
 

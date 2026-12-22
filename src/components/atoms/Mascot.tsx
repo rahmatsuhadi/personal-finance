@@ -1,16 +1,18 @@
 import { cn } from "@/lib/utils";
 
 interface MascotProps {
-  /** Mode animasi berpikir ketika AI sedang memproses */
+  /** Animation mode when Luna is processing */
   isThinking?: boolean;
-  /** Ukuran maskot */
+  /** Mascot size */
   size?: "sm" | "md" | "lg";
-  /** Tampilkan indikator status online di sudut */
+  /** Show status indicator dot */
   showStatus?: boolean;
   className?: string;
 }
 
-// Komponen maskot kotak minimalis "" dengan animasi CSS murni
+/**
+ * Geometric Swiss Ink + Volt Lime Luna avatar mark.
+ */
 export function Mascot({
   isThinking = false,
   size = "md",
@@ -37,57 +39,53 @@ export function Mascot({
 
   return (
     <div className={cn("relative shrink-0 select-none", className)}>
-      {/* Box tubuh maskot */}
       <div
         className={cn(
           sizeClasses[size],
-          "flex flex-col items-center justify-center rounded-[8px] border-[1.5px] border-ink-primary bg-brand-lime shadow-brutal-sm",
+          "flex flex-col items-center justify-center rounded-[8px] border-[1.5px] border-ink-primary bg-ink-primary",
           isThinking && "animate-mascot-bob"
         )}
       >
-        {/* Baris mata kotak */}
         <div className={cn("flex items-center", eyeGapClasses[size])}>
           <div
             className={cn(
               eyeClasses[size],
-              "bg-ink-primary origin-center",
+              "bg-brand-lime origin-center rounded-none",
               isThinking ? "animate-mascot-look" : "animate-mascot-blink"
             )}
           />
           <div
             className={cn(
               eyeClasses[size],
-              "bg-ink-primary origin-center",
+              "bg-brand-lime origin-center rounded-none",
               isThinking ? "animate-mascot-look" : "animate-mascot-blink"
             )}
           />
         </div>
 
-        {/* Mulut: garis horizontal saat idle, kotak kecil saat berpikir */}
         <div
           className={cn(
-            "bg-ink-primary transition-all duration-200",
+            "bg-brand-lime rounded-none transition-all duration-200",
             isThinking
               ? size === "sm"
                 ? "w-1 h-1"
                 : "w-1.5 h-1.5"
               : size === "sm"
-              ? "w-2 h-[2px]"
+              ? "w-2.5 h-[2px]"
               : size === "lg"
-              ? "w-3 h-[2.5px]"
-              : "w-2.5 h-[2px]"
+              ? "w-3.5 h-[2px]"
+              : "w-3 h-[2px]"
           )}
         />
       </div>
 
-      {/* Titik status online */}
       {showStatus && (
         <span
           className={cn(
-            "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-[1.5px] border-ink-primary",
-            isThinking ? "bg-[#D97706] animate-pulse" : "bg-sem-income"
+            "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-ink-primary",
+            isThinking ? "bg-[#C88A2E] animate-pulse" : "bg-brand-lime"
           )}
-          title={isThinking ? "Sedang berpikir..." : "Online"}
+          title={isThinking ? "Sedang berpikir" : "Siap"}
         />
       )}
     </div>

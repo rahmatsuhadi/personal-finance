@@ -1,5 +1,6 @@
 import { useAuth } from "@/hooks/useAuth";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { BrandLogo } from "@/components/atoms/BrandLogo";
 import { OnboardingScreen } from "@/pages/auth/OnboardingScreen";
 import { TabNavigator } from "@/navigation/TabNavigator";
 import { HomeScreen } from "@/pages/home/HomeScreen";
@@ -27,13 +28,14 @@ const STACK_OVERLAY_BASE =
 export function AppNavigator() {
   const { isLoading, isAuthenticated } = useAuth();
 
-  // Show nothing while DB loads (brief flash prevention)
+  // Show minimal Swiss loader while DB initializes
   if (isLoading) {
     return (
       <div className={`${APP_SHELL_CLASS} flex items-center justify-center`}>
-        <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-brand-lime px-6 py-4 shadow-brutal-md">
-          <p className="font-display text-base font-bold uppercase tracking-wider text-ink-primary">
-            Loading...
+        <div className="flex items-center gap-3 rounded-[8px] border-2 border-ink-primary bg-surface-card px-5 py-3.5 shadow-brutal-md">
+          <BrandLogo size="md" />
+          <p className="font-display text-sm font-bold text-ink-primary">
+            Memuat...
           </p>
         </div>
       </div>
@@ -52,21 +54,25 @@ export function AppNavigator() {
     );
   }
 
-  // Authenticated → Main App with TabNavigator and Stack Screens
+  // Authenticated → Main App with 4-Tab Navigator and full-screen Stack Overlays
   return (
     <div className={APP_SHELL_CLASS}>
       <TabNavigator
         screens={{
           home: <HomeScreen />,
           calendar: <CalendarScreen />,
-          add: <AddTransactionScreen />,
           stats: <StatisticsScreen />,
           settings: <SettingsScreen />,
         }}
       />
 
-      {/* Stack screens on top of TabNavigator */}
+      {/* Stack screens on top of TabNavigator (no bottom TabBar) */}
       <Routes>
+        <Route path="/add" element={
+          <div className={`${STACK_OVERLAY_BASE} z-[60]`}>
+            <AddTransactionScreen />
+          </div>
+        } />
         <Route path="/transaction/:id" element={
           <div className={`${STACK_OVERLAY_BASE} z-[60]`}>
             <TransactionDetailScreen />

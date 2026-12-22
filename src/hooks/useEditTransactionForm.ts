@@ -5,20 +5,10 @@ import { db, type Category, type Transaction } from "@/db/db";
 import { useWallets } from "@/hooks/useWallets";
 import { useTransactions } from "@/hooks/useTransactions";
 import { parseCurrency, formatRupiah, formatIDR } from "@/lib/utils";
+import { getColorToken } from "@/lib/colorMap";
 import { toast } from "sonner";
 
 export type TxType = "income" | "expense" | "transfer";
-
-const COLOR_HEX: Record<string, string> = {
-  "brutal-lime": "#c8f135",
-  "brutal-cyan": "#00d4ff",
-  "brutal-yellow": "#ffd60a",
-  "brutal-pink": "#ff4db8",
-  "brutal-purple": "#a855f7",
-  "brutal-emerald": "#00c47a",
-  "brutal-rose": "#ff4d4d",
-  "brutal-orange": "#ff8c00",
-};
 
 export function useEditTransactionForm() {
   const { id } = useParams<{ id: string }>();
@@ -110,17 +100,17 @@ export function useEditTransactionForm() {
     if (w) {
       setWalletLabel(w.isArchived ? `${w.name} (Arsip)` : w.name);
       setWalletHint(`Saldo: ${formatIDR(w.balance)}`);
-      setWalletColor(COLOR_HEX[w.colorClass] ?? "");
+      setWalletColor(getColorToken(w.colorClass).accentHex);
     }
     const fw = allWallets.find((x) => String(x.id) === fromWalletId);
     if (fw) {
       setFromWalletLabel(fw.isArchived ? `${fw.name} (Arsip)` : fw.name);
-      setFromWalletColor(COLOR_HEX[fw.colorClass] ?? "");
+      setFromWalletColor(getColorToken(fw.colorClass).accentHex);
     }
     const tw = allWallets.find((x) => String(x.id) === toWalletId);
     if (tw) {
       setToWalletLabel(tw.isArchived ? `${tw.name} (Arsip)` : tw.name);
-      setToWalletColor(COLOR_HEX[tw.colorClass] ?? "");
+      setToWalletColor(getColorToken(tw.colorClass).accentHex);
     }
   }, [allWallets, walletId, fromWalletId, toWalletId]);
 

@@ -19,44 +19,44 @@ export function OnboardingForm({
   error,
 }: OnboardingFormProps) {
   return (
-    <div className="w-full max-w-sm flex flex-col gap-6">
-      <div>
-        <p className="font-display text-xl font-bold tracking-tight text-ink-primary mb-1">
-          Hei, Siapa Namamu?
-        </p>
-        <p className="text-sm text-ink-muted font-medium">
-          Masukkan nama panggilanmu untuk memulai tanpa akun.
-        </p>
+    <div className="flex w-full flex-col gap-3.5">
+      <div className="flex flex-col gap-4 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-4">
+        <div>
+          <h2 className="font-display text-[18px] font-bold leading-tight text-ink-primary">
+            Siapa nama panggilanmu?
+          </h2>
+          <p className="mt-1 text-[12px] font-medium leading-relaxed text-ink-muted">
+            Langsung pakai tanpa daftar akun atau cloud.
+          </p>
+        </div>
+
+        <BrutalInput
+          id="onboarding-name"
+          label="Nama panggilan"
+          placeholder="cth. Budi, Sari, Rahmat"
+          value={name}
+          onChange={(e) => onChangeName(e.target.value)}
+          onKeyDown={onKeyDown}
+          error={error}
+          autoFocus
+          maxLength={30}
+        />
+
+        <BrutalButton
+          id="onboarding-submit"
+          variant="primary"
+          size="lg"
+          fullWidth
+          onClick={onSubmit}
+          disabled={isLoading}
+        >
+          <span>{isLoading ? "Menyimpan..." : "Mulai catat keuangan"}</span>
+          {!isLoading && <ArrowRight size={16} strokeWidth={2.5} />}
+        </BrutalButton>
       </div>
 
-      <BrutalInput
-        id="onboarding-name"
-        label="Nama Panggilan"
-        placeholder="cth. Budi, Sari, Alex..."
-        value={name}
-        onChange={(e) => onChangeName(e.target.value)}
-        onKeyDown={onKeyDown}
-        error={error}
-        autoFocus
-        maxLength={30}
-      />
-
-      <BrutalButton
-        id="onboarding-submit"
-        variant="primary"
-        size="lg"
-        fullWidth
-        onClick={onSubmit}
-        disabled={isLoading}
-      >
-        <span className="flex items-center gap-2 justify-center">
-          {isLoading ? "Menyimpan..." : "Mulai Lacak Keuangan"}
-          {!isLoading && <ArrowRight size={16} strokeWidth={2.5} />}
-        </span>
-      </BrutalButton>
-
-      <p className="text-center text-[11px] font-medium text-ink-muted">
-        Data disimpan secara lokal di perangkatmu (offline-first).
+      <p className="px-2 text-center text-[11px] font-medium leading-relaxed text-ink-muted">
+        Data tersimpan lokal di perangkatmu.
       </p>
     </div>
   );

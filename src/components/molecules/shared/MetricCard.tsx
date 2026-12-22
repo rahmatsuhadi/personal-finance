@@ -19,14 +19,14 @@ export function MetricCard({
   return (
     <div
       className={cn(
-        "flex flex-1 flex-col rounded-[8px] border-[1.5px] border-ink-primary p-3 shadow-brutal-sm",
+        "flex flex-1 flex-col rounded-[8px] border border-ink-primary p-3",
         bgColor,
         className
       )}
     >
       <div className="flex items-center gap-1.5 mb-1">
-        <Icon size={12} strokeWidth={2.5} />
-        <span className="text-[11px] font-bold uppercase tracking-[0.04em]">
+        <Icon size={12} strokeWidth={2.25} />
+        <span className="text-[11px] font-semibold">
           {label}
         </span>
       </div>

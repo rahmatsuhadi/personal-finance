@@ -1,6 +1,5 @@
 import { type Category, type Transaction } from "@/db/db";
 import { cn, formatIDR } from "@/lib/utils";
-import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight } from "lucide-react";
 
 // ─── Format currency helper ───────────────────────────────────────────────────
 
@@ -13,6 +12,7 @@ function formatAmount(amount: number, type: Transaction["type"]): string {
 }
 
 // ─── TransactionItem Molecule ─────────────────────────────────────────────────
+// Zero nested icon boxes: sharp 3px semantic bar + clean 2-line ledger typography.
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -22,30 +22,30 @@ interface TransactionItemProps {
 
 const typeConfig = {
   income: {
-    icon: ArrowDownLeft,
-    iconBg: "bg-sem-income-surface text-sem-income",
+    barColor: "bg-sem-income",
     amountColor: "text-sem-income",
     label: "Pemasukan",
   },
   expense: {
-    icon: ArrowUpRight,
-    iconBg: "bg-sem-expense-surface text-sem-expense",
+    barColor: "bg-sem-expense",
     amountColor: "text-sem-expense",
     label: "Pengeluaran",
   },
   transfer: {
-    icon: ArrowLeftRight,
-    iconBg: "bg-sem-transfer-surface text-sem-transfer",
+    barColor: "bg-sem-transfer",
     amountColor: "text-sem-transfer",
     label: "Transfer",
   },
 };
 
-export function TransactionItem({ transaction, categoryName, onClick }: TransactionItemProps) {
+export function TransactionItem({
+  transaction,
+  categoryName,
+  onClick,
+}: TransactionItemProps) {
   const config = typeConfig[transaction.type];
-  const Icon = config.icon;
   const displayCategory =
-    transaction.type === "transfer" ? "Transfer" : categoryName || "Tanpa Kategori";
+    transaction.type === "transfer" ? "Transfer" : categoryName || "Tanpa kategori";
 
   return (
     <div
@@ -55,29 +55,19 @@ export function TransactionItem({ transaction, categoryName, onClick }: Transact
       )}
       onClick={onClick}
     >
-      {/* Icon */}
-      <div
-        className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary",
-          config.iconBg
-        )}
-      >
-        <Icon size={16} strokeWidth={2.5} />
-      </div>
+      <div className={cn("w-[3px] self-stretch shrink-0 rounded-none", config.barColor)} />
 
-      {/* Info */}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold text-ink-primary truncate">
+        <p className="text-[14px] font-bold text-ink-primary truncate leading-snug">
           {transaction.description || config.label}
         </p>
-        <p className="text-xs font-medium text-ink-muted truncate">
+        <p className="text-[11px] font-medium text-ink-muted truncate mt-0.5">
           {displayCategory}
         </p>
       </div>
 
-      {/* Amount */}
       <div className="text-right shrink-0">
-        <p className={cn("font-mono text-sm font-bold tabular-nums", config.amountColor)}>
+        <p className={cn("font-mono text-[13px] font-bold tabular-nums", config.amountColor)}>
           {formatAmount(transaction.amount, transaction.type)}
         </p>
       </div>
@@ -102,15 +92,13 @@ export function TransactionGroup({
 }: TransactionGroupProps) {
   return (
     <div className="flex flex-col">
-      {/* Date label */}
-      <div className="mb-2 px-0.5">
-        <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">
+      <div className="mb-1.5 px-0.5">
+        <span className="text-[11px] font-semibold text-ink-muted">
           {label}
         </span>
       </div>
 
-      {/* Items */}
-      <div className="overflow-hidden rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card shadow-brutal-md divide-y divide-divider">
+      <div className="overflow-hidden rounded-[8px] border border-ink-primary bg-surface-card divide-y divide-divider">
         {items.map((tx) => (
           <TransactionItem
             key={tx.id}

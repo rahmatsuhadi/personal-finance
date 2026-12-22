@@ -1,21 +1,41 @@
 import { db } from "@/db/db";
 import type { AiResponseResult } from "@/types";
 import { parseTransactionQuery } from "@/utils/aiParser";
-import { generateResponse } from "@/utils/localParser";
 import { getLowTokenSnapshot, getWeeklyExpenseAggregate } from "@/lib/ai/contextAggregator";
 import { getAiConfig, sendBackendChat } from "@/lib/aiConfig";
 import { streamBackendChat, type StreamEventCallbacks } from "@/lib/ai/streamEngine";
+import {
+  buildOfflineFallbackMessage,
+  handleOfflineQuery,
+} from "@/lib/ai/offline/offlineResponder";
 
-// Eksekusi streaming chat dengan fallback offline-first
+function isOfflineNow(): boolean {
+  return typeof navigator !== "undefined" && !navigator.onLine;
+}
+
+function isNetworkOrTimeoutError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const msg = error.message.toLowerCase();
+  return (
+    error.name === "AbortError" ||
+    error.name === "TypeError" ||
+    msg.includes("failed to fetch") ||
+    msg.includes("network") ||
+    msg.includes("timeout")
+  );
+}
+
+// Eksekusi streaming chat dengan arsitektur Local-First (Opsi 1)
 export async function generateAiResponseStream(
   query: string,
   callbacks: StreamEventCallbacks,
   history: Array<{ role: string; content?: string | null }> = []
 ): Promise<AiResponseResult> {
-  // 1. Cek format pencatatan transaksi lokal (Struktur Regex)
+  // 1. Cek format pencatatan transaksi lokal (aman dari pertanyaan analitis)
   const parsed = await parseTransactionQuery(query);
   if (parsed && parsed.amount > 0) {
-    const text = "Aku mendeteksi kamu ingin mencatat transaksi baru. Harap konfirmasi detail di bawah ini ya!";
+    const text =
+      "Aku mendeteksi kamu ingin mencatat transaksi baru. Harap konfirmasi detail di bawah ini ya!";
     callbacks.onDelta?.(text);
     return {
       text,
@@ -27,29 +47,39 @@ export async function generateAiResponseStream(
     };
   }
 
-  // 2. Cek kecocokan rules teks lokal (Saldo, Pengeluaran, dll)
-  const localText = await generateResponse(query);
-  if (localText !== "__LOCAL_FALLBACK__") {
-    callbacks.onDelta?.(localText);
-    return { text: localText };
+  // 2. Jalankan NLU & Analytics Engine Lokal (Local-First: jalan instan saat online & offline)
+  const offlineRes = await handleOfflineQuery(query);
+  if (offlineRes.handled) {
+    callbacks.onDelta?.(offlineRes.text);
+    return { text: offlineRes.text };
   }
 
-  // 3. Cek apakah integrasi backend AI aktif
+  // 3. Cek konektivitas sebelum menyentuh jaringan
+  if (isOfflineNow()) {
+    const fallback = buildOfflineFallbackMessage();
+    callbacks.onDelta?.(fallback);
+    return { text: fallback };
+  }
+
+  // 4. Cek apakah integrasi backend Cloud AI aktif untuk pertanyaan bebas di luar jangkauan lokal
   const aiConfig = getAiConfig();
   if (!aiConfig.enabled || !aiConfig.apiKey.trim()) {
-    const notice =
-      "⚠️ Mode AI saat ini terbatas (hanya perintah dasar lokal). Aktifkan integrasi dan masukkan API Key di menu Pengaturan untuk membuka kemampuan analitis Luna secara penuh.";
+    const notice = [
+      "ℹ️ Pertanyaan bebas seperti ini butuh Cloud AI (bisa diaktifkan dengan API Key di menu **Pengaturan**).",
+      "",
+      "Untuk sekarang, kamu tetap bisa tanya semua hal berbasis data valid secara lokal & offline — misalnya cek boros, rangkuman, list transaksi, estimasi akhir bulan, saldo, dan status budget!",
+    ].join("\n");
     callbacks.onDelta?.(notice);
     return { text: notice };
   }
 
-  // 4. Stream ke backend dengan native SSE & tool execution
+  // 5. Stream ke backend dengan native SSE & tool execution
   try {
     const userProfile = await db.user_profile.get(1);
     const localUserName = userProfile?.name || "User";
     const localFinancialContext = await getLowTokenSnapshot();
 
-    let confirmationMetadata: any = undefined;
+    let confirmationMetadata: AiResponseResult["metadata"] = undefined;
 
     const streamResult = await streamBackendChat(
       {
@@ -73,6 +103,7 @@ export async function generateAiResponseStream(
                   description: parsedArgs.description || "Transaksi",
                   category: parsedArgs.category || "Lainnya",
                   walletName: parsedArgs.walletName || parsedArgs.fromWalletName || "",
+                  date: parsedArgs.date || new Date().toISOString().split("T")[0],
                 },
                 isApproved: false,
               };
@@ -89,7 +120,6 @@ export async function generateAiResponseStream(
       finalText = `Aku mendeteksi kamu ingin mencatat transaksi baru: "${confirmationMetadata.data.description}". Apakah detail ini sudah sesuai?`;
       callbacks.onDelta?.(finalText);
     } else if (!finalText) {
-      // Fallback bila AI merespons tanpa payload teks
       finalText = "Maaf, aku tidak menemukan data terkait pertanyaan tersebut.";
       callbacks.onDelta?.(finalText);
     }
@@ -100,6 +130,11 @@ export async function generateAiResponseStream(
     };
   } catch (error) {
     console.error("Stream Backend Chat Failed:", error);
+    if (isOfflineNow() || isNetworkOrTimeoutError(error)) {
+      const fallback = `⚠️ Cloud AI tidak terjangkau saat ini (koneksi lambat/terputus).\n\n${buildOfflineFallbackMessage()}`;
+      callbacks.onDelta?.(fallback);
+      return { text: fallback };
+    }
     const errMsg = error instanceof Error ? error.message : "Terjadi kesalahan saat memanggil AI.";
     const failText = `🤔 Luna mengalami kendala saat streaming AI: ${errMsg}`;
     callbacks.onDelta?.(failText);
@@ -109,7 +144,7 @@ export async function generateAiResponseStream(
 
 // Proses query user batch (non-streaming fallback)
 export async function generateAiResponseExtended(query: string): Promise<AiResponseResult> {
-  // 1. Cek format pencatatan transaksi lokal (Struktur Regex)
+  // 1. Cek format pencatatan transaksi lokal
   const parsed = await parseTransactionQuery(query);
   if (parsed && parsed.amount > 0) {
     return {
@@ -122,29 +157,31 @@ export async function generateAiResponseExtended(query: string): Promise<AiRespo
     };
   }
 
-  // 2. Cek kecocokan rules teks lokal (Saldo, Pengeluaran, dll)
-  const localText = await generateResponse(query);
-  if (localText !== "__LOCAL_FALLBACK__") {
-    return { text: localText };
+  // 2. Jalankan NLU & Analytics Engine Lokal
+  const offlineRes = await handleOfflineQuery(query);
+  if (offlineRes.handled) {
+    return { text: offlineRes.text };
   }
 
-  // 3. Cek apakah integrasi backend AI aktif
+  // 3. Cek konektivitas sebelum menyentuh jaringan
+  if (isOfflineNow()) {
+    return { text: buildOfflineFallbackMessage() };
+  }
+
+  // 4. Cek apakah integrasi backend AI aktif
   const aiConfig = getAiConfig();
   if (!aiConfig.enabled || !aiConfig.apiKey.trim()) {
     return {
-      text: "⚠️ Mode AI saat ini terbatas (hanya perintah dasar lokal). Aktifkan integrasi dan masukkan API Key di menu Pengaturan untuk membuka kemampuan analitis Luna secara penuh.",
+      text: "ℹ️ Pertanyaan bebas butuh Cloud AI di menu **Pengaturan**. Untuk data keuanganmu (cek boros, rangkum, list, estimasi, budget, saldo), semua sudah jalan 100% lokal & offline!",
     };
   }
 
-  // 4. Panggil Backend API Persona Finance
+  // 5. Panggil Backend API Persona Finance
   try {
     const userProfile = await db.user_profile.get(1);
     const localUserName = userProfile?.name || "User";
-
-    // Ambil low-token context snapshot
     const localFinancialContext = await getLowTokenSnapshot();
 
-    // Cek jika user menanyakan tentang analisis biaya / boros
     let additionalContext = {};
     const lowerQuery = query.toLowerCase();
     if (
@@ -169,6 +206,11 @@ export async function generateAiResponseExtended(query: string): Promise<AiRespo
     };
   } catch (error) {
     console.error("Backend Chat API Failed:", error);
+    if (isOfflineNow() || isNetworkOrTimeoutError(error)) {
+      return {
+        text: `⚠️ Cloud AI tidak terjangkau saat ini (koneksi lambat/terputus).\n\n${buildOfflineFallbackMessage()}`,
+      };
+    }
     const errMsg = error instanceof Error ? error.message : "Terjadi kesalahan saat memanggil AI.";
     return {
       text: `🤔 Luna mengalami kendala saat menghubungi AI: ${errMsg}\n\nPastikan API Key di Pengaturan sudah tepat dan backend server sedang berjalan.`,

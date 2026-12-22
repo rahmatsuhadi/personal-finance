@@ -1,15 +1,21 @@
-import { Bot } from "lucide-react";
+import { Mascot } from "@/components/atoms/Mascot";
 
 export default function TypingIndicator() {
   return (
-    <div className="flex gap-2 px-4">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary bg-ai-violet-surface text-ai-violet">
-        <Bot size={15} strokeWidth={2.5} />
-      </div>
-      <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card px-3.5 py-2.5 shadow-brutal-sm flex items-center gap-1.5">
-        <div className="h-2 w-2 rounded-[2px] border border-ink-primary bg-ai-violet animate-brutal-box-1" />
-        <div className="h-2 w-2 rounded-[2px] border border-ink-primary bg-ai-violet animate-brutal-box-2" />
-        <div className="h-2 w-2 rounded-[2px] border border-ink-primary bg-ai-violet animate-brutal-box-3" />
+    <div className="flex items-center gap-2 px-4">
+      <Mascot size="sm" isThinking showStatus={false} />
+      <div
+        className="flex items-center gap-2 rounded-[8px] border border-ink-primary bg-surface-card px-3 py-2"
+        aria-label="Luna sedang memproses"
+      >
+        <div className="flex items-center gap-1">
+          <div className="h-2 w-2 rounded-none border border-ink-primary bg-ink-primary animate-brutal-box-1" />
+          <div className="h-2 w-2 rounded-none border border-ink-primary bg-sem-income animate-brutal-box-2" />
+          <div className="h-2 w-2 rounded-none border border-ink-primary bg-brand-lime animate-brutal-box-3" />
+        </div>
+        <span className="text-[12px] font-medium text-ink-muted">
+          Luna memproses
+        </span>
       </div>
     </div>
   );

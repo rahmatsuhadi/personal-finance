@@ -1,42 +1,49 @@
-import { LogOut } from "lucide-react";
-import { BrutalButton } from "@/components/atoms/BrutalButton";
 import { cn } from "@/lib/utils";
 
 export interface ProfileCardProps {
   name: string;
+  billingStartDay?: number;
   onLogout: () => void;
   className?: string;
 }
 
-export function ProfileCard({ name, onLogout, className }: ProfileCardProps) {
+export function ProfileCard({
+  name,
+  billingStartDay,
+  onLogout,
+  className,
+}: ProfileCardProps) {
+  const initial = name.trim().charAt(0).toUpperCase() || "?";
+  const subtitle =
+    billingStartDay != null
+      ? `Siklus mulai tanggal ${billingStartDay}`
+      : "Data lokal, perangkat ini";
+
   return (
     <div className={cn("px-4", className)}>
-      <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted mb-2.5">
-        Profil Pengguna
-      </p>
-      <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-4 shadow-brutal-md">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[8px] border-[1.5px] border-ink-primary bg-brand-lime shadow-brutal-sm font-display text-xl font-bold text-ink-primary">
-            {name?.charAt(0).toUpperCase() ?? "?"}
+      <div className="flex items-center justify-between gap-3 rounded-[8px] border-2 border-ink-primary bg-surface-hero p-4 text-surface-card shadow-brutal-md">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] border-[1.5px] border-ink-primary bg-brand-lime font-display text-[18px] font-bold text-ink-primary">
+            {initial}
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-ink-muted">
-              Nama
+          <div className="min-w-0">
+            <p className="font-display text-[18px] font-bold text-surface-card leading-tight truncate">
+              {name}
             </p>
-            <p className="font-display text-lg font-bold text-ink-primary truncate">{name}</p>
+            <p className="text-xs font-medium text-ink-on-dark-muted leading-tight mt-0.5 truncate">
+              {subtitle}
+            </p>
           </div>
         </div>
-        <div className="mt-4 pt-3.5 border-t border-divider">
-          <BrutalButton
-            variant="danger"
-            size="sm"
-            onClick={onLogout}
-            className="flex items-center gap-2"
-          >
-            <LogOut size={14} strokeWidth={2.5} />
-            Reset Profil
-          </BrutalButton>
-        </div>
+
+        <button
+          type="button"
+          onClick={onLogout}
+          aria-label="Reset profil"
+          className="shrink-0 rounded-[8px] border border-ink-primary bg-surface-card px-3 py-1.5 text-xs font-bold text-sem-expense tactile-flat cursor-pointer"
+        >
+          Reset
+        </button>
       </div>
     </div>
   );

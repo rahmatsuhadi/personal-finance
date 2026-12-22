@@ -22,6 +22,7 @@ export interface Wallet extends BaseEntity {
   initialBalance: number;
   balance: number;
   isArchived?: boolean;
+  isPrimary?: boolean;
   lastReconciledAt?: number;
 }
 
@@ -255,6 +256,26 @@ class BrutalistFinanceDB extends Dexie {
         await tx.table("budgets").bulkAdd(migrated.budgets);
       }
     });
+
+    // ── v9: Explicit single primary wallet flag ──────────────────────────────
+    this.version(9).stores({
+      wallets: "id, name, currency, isArchived, updatedAt",
+      transactions: "id, type, date, amount, categoryId, walletId, fromWalletId, toWalletId, updatedAt",
+      categories: "id, name, type, updatedAt",
+      budgets: "id, name, *categoryIds, updatedAt",
+    }).upgrade(async (tx) => {
+      const wallets = (await tx.table("wallets").toArray()) as Wallet[];
+      const active = wallets.filter((w) => !w.isArchived);
+      const chosenPrimary = active.find((w) => Boolean(w.isPrimary)) ?? active[0];
+      const primaryId = chosenPrimary?.id;
+
+      for (const w of wallets) {
+        const shouldBePrimary = Boolean(primaryId && w.id === primaryId && !w.isArchived);
+        if (Boolean(w.isPrimary) !== shouldBePrimary) {
+          await tx.table("wallets").update(w.id, { isPrimary: shouldBePrimary });
+        }
+      }
+    });
   }
 }
 
@@ -332,6 +353,7 @@ export async function seedDefaultData() {
       initialBalance: 0,
       balance: 0, 
       isArchived: false,
+      isPrimary: true,
       updatedAt: now, 
     },
   ]);

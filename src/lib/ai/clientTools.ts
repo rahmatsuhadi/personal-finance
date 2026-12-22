@@ -1,4 +1,5 @@
 import { db, type Transaction } from "@/db/db";
+import { getBudgetStatuses } from "@/lib/ai/offline/analyticsEngine";
 
 export interface QueryFinancialDataArgs {
   startDate: string;
@@ -81,60 +82,21 @@ export async function executeQueryFinancialData(args: QueryFinancialDataArgs) {
 
 // Eksekusi tool getBudgetStatus di lokal IndexedDB / Dexie
 export async function executeGetBudgetStatus(args: BudgetStatusArgs) {
-  const budgets = await db.budgets.toArray();
-  const categories = await db.categories.toArray();
-
-  const currentDate = new Date();
-  const currentMonth = currentDate.toISOString().slice(0, 7); // YYYY-MM
-
-  // Ambil pengeluaran bulan berjalan
-  const monthlyExpenses = await db.transactions
-    .where("date")
-    .between(`${currentMonth}-01`, `${currentMonth}-31`, true, true)
-    .filter((t) => t.type === "expense")
-    .toArray();
-
-  const categoryMap = new Map<string, string>();
-  for (const c of categories) {
-    categoryMap.set(c.id, c.name);
-  }
-
-  const results = [];
-
-  for (const b of budgets) {
-    if (args.cycle && b.cycle !== args.cycle) continue;
-
-    const budgetCatNames = b.categoryIds
-      .map((id) => categoryMap.get(id))
-      .filter(Boolean) as string[];
-
-    if (
-      args.category &&
-      !budgetCatNames.some((c) => c.toLowerCase().includes(args.category!.toLowerCase()))
-    ) {
-      continue;
-    }
-
-    const spent = monthlyExpenses
-      .filter((t) => t.categoryId && b.categoryIds.includes(t.categoryId))
-      .reduce((sum, t) => sum + t.amount, 0);
-
-    const remaining = b.amount - spent;
-    const percentage = b.amount > 0 ? Math.round((spent / b.amount) * 100) : 100;
-
-    results.push({
-      budgetName: b.name,
-      cycle: b.cycle,
-      allocatedAmount: b.amount,
-      spentAmount: spent,
-      remainingAmount: remaining,
-      usagePercentage: `${percentage}%`,
-      isOverBudget: remaining < 0,
-    });
-  }
+  const res = await getBudgetStatuses(args);
 
   return {
-    period: currentMonth,
-    budgets: results,
+    period: res.period,
+    budgets: res.budgets.map((b) => ({
+      budgetName: b.budgetName,
+      cycle: b.cycle,
+      periodLabel: b.periodLabel,
+      allocatedAmount: b.allocatedAmount,
+      spentAmount: b.spentAmount,
+      remainingAmount: b.remainingAmount,
+      usagePercentage: `${b.usagePercentage}%`,
+      isOverBudget: b.isOverBudget,
+      daysLeftInCycle: b.daysLeftInCycle,
+      safeDailyAllowance: b.safeDailyAllowance,
+    })),
   };
 }

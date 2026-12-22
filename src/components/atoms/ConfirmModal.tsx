@@ -3,8 +3,7 @@ import { cn } from "@/lib/utils";
 import { AlertTriangle, Trash2, X } from "lucide-react";
 
 // ─── ConfirmModal ─────────────────────────────────────────────────────────────
-// Centered dialog untuk konfirmasi aksi destruktif.
-// Gunakan sebagai pengganti `window.confirm()` untuk UX yang lebih baik.
+// Centered Swiss dialog with 4px top semantic accent strip.
 
 interface ConfirmModalProps {
   open: boolean;
@@ -13,7 +12,6 @@ interface ConfirmModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: "danger" | "warning";
-  /** Called when user clicks confirm. Can be async. */
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
 }
@@ -41,24 +39,20 @@ export function ConfirmModal({
     }
   }
 
-  const headerStyle =
-    variant === "danger"
-      ? "bg-sem-expense-surface text-sem-expense"
-      : "bg-sem-warning-surface text-sem-warning";
+  const accentBar = variant === "danger" ? "bg-sem-expense" : "bg-brand-lime";
+  const iconTone = variant === "danger" ? "text-sem-expense" : "text-ink-primary";
   const confirmBg =
     variant === "danger"
-      ? "bg-sem-expense text-white"
+      ? "bg-sem-expense text-surface-card"
       : "bg-brand-lime text-ink-primary";
 
   return (
     <>
-      {/* Backdrop */}
       <div
         className="fixed inset-0 z-[60] bg-ink-primary/60"
         onClick={onCancel}
       />
 
-      {/* Dialog */}
       <div
         className={cn(
           "fixed left-1/2 top-1/2 z-[70] w-[calc(100%-32px)] max-w-[380px]",
@@ -70,49 +64,40 @@ export function ConfirmModal({
         aria-modal="true"
         aria-labelledby="confirm-title"
       >
-        {/* Header */}
-        <div
-          className={cn(
-            "flex items-center gap-3 border-b-[1.5px] border-ink-primary px-4 py-3.5",
-            headerStyle
-          )}
-        >
+        <div className={cn("h-1 w-full", accentBar)} />
+
+        <div className="flex items-center gap-2.5 border-b border-divider bg-surface-card px-4 py-3.5">
           {variant === "danger" ? (
-            <Trash2 size={20} strokeWidth={2.5} className="shrink-0" />
+            <Trash2 size={18} strokeWidth={2.25} className={cn("shrink-0", iconTone)} />
           ) : (
-            <AlertTriangle size={20} strokeWidth={2.5} className="shrink-0" />
+            <AlertTriangle size={18} strokeWidth={2.25} className={cn("shrink-0", iconTone)} />
           )}
-          <h2
-            id="confirm-title"
-            className="flex-1 font-display text-base font-bold"
-          >
+          <h2 id="confirm-title" className="flex-1 font-display text-[16px] font-bold text-ink-primary">
             {title}
           </h2>
           <button
             type="button"
             onClick={onCancel}
             aria-label="Tutup"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary bg-surface-card text-ink-primary tactile-sm cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-ink-primary bg-surface-card text-ink-primary tactile-flat cursor-pointer"
           >
-            <X size={14} strokeWidth={2.5} />
+            <X size={14} strokeWidth={2.25} />
           </button>
         </div>
 
-        {/* Body */}
         <div className="px-4 py-4">
-          <p className="text-sm font-medium leading-relaxed text-ink-primary">
+          <p className="text-[13px] font-medium leading-relaxed text-ink-muted">
             {message}
           </p>
         </div>
 
-        {/* Actions */}
-        <div className="flex gap-2.5 border-t border-divider bg-surface-canvas px-4 py-3">
+        <div className="flex gap-2.5 border-t border-divider bg-surface-card px-4 py-3">
           <button
             type="button"
             onClick={onCancel}
             disabled={loading}
             className={cn(
-              "flex-1 rounded-[8px] border-[1.5px] border-ink-primary py-2.5 text-sm font-bold tactile-sm cursor-pointer",
+              "flex-1 rounded-[8px] border-[1.5px] border-ink-primary py-2.5 text-sm font-bold tactile-flat cursor-pointer",
               "bg-surface-card text-ink-primary",
               loading && "opacity-50"
             )}
@@ -124,7 +109,7 @@ export function ConfirmModal({
             onClick={handleConfirm}
             disabled={loading}
             className={cn(
-              "flex-1 rounded-[8px] border-[1.5px] border-ink-primary py-2.5 text-sm font-bold tactile-sm cursor-pointer",
+              "flex-1 rounded-[8px] border-[1.5px] border-ink-primary py-2.5 text-sm font-bold tactile-md cursor-pointer",
               confirmBg,
               loading && "opacity-70"
             )}

@@ -1,7 +1,7 @@
 import type { Message, ParsedTransaction } from "@/types";
-import { Bot } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { Mascot } from "@/components/atoms/Mascot";
 import { TxConfirmCard } from "./TxConfirmCard";
 
 interface MessageBubbleProps {
@@ -12,8 +12,15 @@ interface MessageBubbleProps {
   onEdit?: (tx: ParsedTransaction) => void;
 }
 
-export default function MessageBubble({ msg, isTyping, onConfirm, onCancel, onEdit }: MessageBubbleProps) {
+export default function MessageBubble({
+  msg,
+  isTyping,
+  onConfirm,
+  onCancel,
+  onEdit,
+}: MessageBubbleProps) {
   const isUser = msg.role === "user";
+  const hasConfirmCard = msg.metadata?.type === "transaction_confirmation";
 
   const renderContent = (content: string) => {
     return content.split("\n").map((line, i) => {
@@ -31,40 +38,56 @@ export default function MessageBubble({ msg, isTyping, onConfirm, onCancel, onEd
   return (
     <div
       className={cn(
-        "flex gap-2 px-4",
+        "flex items-start gap-2 px-4",
         isUser ? "flex-row-reverse" : "flex-row"
       )}
     >
-      {/* Avatar */}
+      {/* Avatar Luna */}
       {!isUser && (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-ink-primary bg-ai-violet-surface text-ai-violet mt-1">
-          <Bot size={15} strokeWidth={2.5} />
-        </div>
+        <Mascot
+          size="sm"
+          isThinking={Boolean(isTyping && !msg.content)}
+          showStatus={false}
+          className="mt-0.5"
+        />
       )}
 
       {/* Bubble */}
       <div
         className={cn(
-          "max-w-[82%] rounded-[8px] border-[1.5px] border-ink-primary px-3.5 py-2.5",
-          "text-sm font-medium leading-relaxed shadow-brutal-sm text-ink-primary",
-          isUser ? "bg-brand-lime" : "bg-surface-card"
+          "min-w-0 rounded-[8px] border border-ink-primary text-[14px] font-medium leading-relaxed text-ink-primary",
+          isUser
+            ? "max-w-[82%] bg-surface-sand px-3.5 py-2.5"
+            : hasConfirmCard
+              ? "flex-1 bg-surface-card p-2.5"
+              : "max-w-[84%] bg-surface-card px-3.5 py-2.5"
         )}
       >
         {msg.content ? (
-          renderContent(msg.content)
+          <div className={hasConfirmCard ? "px-1" : undefined}>
+            {renderContent(msg.content)}
+          </div>
         ) : isTyping ? (
-          // Animasi kotak mengetik hanya ketika stream/proses masih aktif
-          <div className="flex items-center gap-1.5 py-1.5" aria-label="Luna sedang mengetik">
-            <div className="h-2 w-2 rounded-[2px] border border-ink-primary bg-ai-violet animate-brutal-box-1" />
-            <div className="h-2 w-2 rounded-[2px] border border-ink-primary bg-ai-violet animate-brutal-box-2" />
-            <div className="h-2 w-2 rounded-[2px] border border-ink-primary bg-ai-violet animate-brutal-box-3" />
+          <div
+            className="flex items-center gap-2 py-0.5"
+            aria-label="Luna sedang memproses"
+          >
+            <div className="flex items-center gap-1">
+              <div className="h-2 w-2 rounded-none border border-ink-primary bg-ink-primary animate-brutal-box-1" />
+              <div className="h-2 w-2 rounded-none border border-ink-primary bg-sem-income animate-brutal-box-2" />
+              <div className="h-2 w-2 rounded-none border border-ink-primary bg-brand-lime animate-brutal-box-3" />
+            </div>
+            <span className="text-[12px] font-medium text-ink-muted">
+              Luna memproses
+            </span>
           </div>
         ) : (
-          // Fallback bila proses selesai tanpa isi
-          <p className="italic text-ink-muted">Tidak ada tanggapan.</p>
+          <p className="text-[12px] italic text-ink-muted">
+            Tidak ada tanggapan.
+          </p>
         )}
 
-        {msg.metadata?.type === "transaction_confirmation" && (
+        {hasConfirmCard && msg.metadata && (
           <TxConfirmCard
             tx={msg.metadata.data}
             isApproved={msg.metadata.isApproved}
@@ -74,7 +97,13 @@ export default function MessageBubble({ msg, isTyping, onConfirm, onCancel, onEd
           />
         )}
 
-        <p className="text-[11px] font-semibold text-ink-muted mt-1.5 tabular-nums">
+        <p
+          className={cn(
+            "mt-1.5 font-mono text-[11px] font-medium tabular-nums text-ink-muted",
+            isUser && "text-right",
+            hasConfirmCard && "px-1"
+          )}
+        >
           {format(msg.timestamp, "HH:mm")}
         </p>
       </div>

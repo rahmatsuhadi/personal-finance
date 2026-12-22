@@ -46,7 +46,17 @@ export function useWallets() {
     return () => sub.unsubscribe();
   }, []);
 
-  const wallets = useMemo(() => allWallets.filter((w) => !w.isArchived), [allWallets]);
+  const wallets = useMemo(
+    () =>
+      allWallets
+        .filter((w) => !w.isArchived)
+        .sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0)),
+    [allWallets]
+  );
+  const primaryWallet = useMemo(
+    () => wallets.find((w) => w.isPrimary) ?? wallets[0] ?? null,
+    [wallets]
+  );
   const archivedWallets = useMemo(() => allWallets.filter((w) => Boolean(w.isArchived)), [allWallets]);
   const totalBalance = useMemo(
     () => wallets.reduce((sum, w) => sum + (w.balance ?? 0), 0),
@@ -61,6 +71,10 @@ export function useWallets() {
     await walletRepository.update(id, changes);
   }, []);
 
+  const setPrimaryWallet = useCallback(async (id: string) => {
+    await walletRepository.setPrimary(id);
+  }, []);
+
   const removeWallet = useCallback(async (id: string) => {
     return walletRepository.removeOrArchive(id);
   }, []);
@@ -71,6 +85,7 @@ export function useWallets() {
 
   return {
     wallets,
+    primaryWallet,
     archivedWallets,
     allWallets,
     totalBalance,
@@ -78,6 +93,7 @@ export function useWallets() {
     expenseTotal,
     addWallet,
     updateWallet,
+    setPrimaryWallet,
     removeWallet,
     unarchiveWallet,
     reconcileAllWallets,

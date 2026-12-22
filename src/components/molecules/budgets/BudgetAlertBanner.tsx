@@ -1,46 +1,106 @@
-import { cn } from "@/lib/utils";
-import { AlertTriangle } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { BrutalProgressBar } from "@/components/atoms/BrutalProgressBar";
+import { cn, formatIDR } from "@/lib/utils";
 
 export interface BudgetAlertBannerProps {
   budgetLabel: string;
-  status: "critical" | "warning";
+  status: "critical" | "warning" | "safe";
   percentage: number;
+  remaining?: number;
   onClick?: () => void;
   className?: string;
 }
+
+function formatCompactIDR(amount: number): string {
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? "-" : "";
+  if (abs >= 1_000_000_000) {
+    const val = (abs / 1_000_000_000).toFixed(1).replace(/\.0$/, "").replace(".", ",");
+    return `${sign}Rp ${val} M`;
+  }
+  if (abs >= 1_000_000) {
+    const val = (abs / 1_000_000).toFixed(1).replace(/\.0$/, "").replace(".", ",");
+    return `${sign}Rp ${val} jt`;
+  }
+  if (abs >= 1_000) {
+    const val = Math.round(abs / 1_000);
+    return `${sign}Rp ${val} rb`;
+  }
+  return `${sign}${formatIDR(abs)}`;
+}
+
+const STRIP_COLORS: Record<BudgetAlertBannerProps["status"], string> = {
+  critical: "bg-sem-expense",
+  warning: "bg-brand-lime",
+  safe: "bg-sem-income",
+};
 
 export function BudgetAlertBanner({
   budgetLabel,
   status,
   percentage,
+  remaining,
   onClick,
   className,
 }: BudgetAlertBannerProps) {
+  const titleText =
+    status === "critical"
+      ? `Anggaran ${budgetLabel} kritis`
+      : status === "warning"
+        ? `Anggaran ${budgetLabel} hampir habis`
+        : `Anggaran ${budgetLabel}`;
+
   return (
     <button
       type="button"
       onClick={onClick}
       className={cn(
-        "w-full rounded-[8px] border-[1.5px] border-ink-primary px-3.5 py-2.5 flex items-center justify-between gap-2 tactile-sm text-left cursor-pointer",
-        status === "critical"
-          ? "bg-sem-expense-surface text-sem-expense"
-          : "bg-sem-warning-surface text-sem-warning",
+        "flex w-full overflow-hidden rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card text-left cursor-pointer tactile-flat",
         className
       )}
     >
-      <div className="flex items-center gap-2 min-w-0">
-        <AlertTriangle
-          size={16}
-          strokeWidth={2.5}
-          className={cn("shrink-0", status === "warning" && "text-sem-warning-icon")}
+      <span
+        className={cn("w-[6px] shrink-0 rounded-none", STRIP_COLORS[status])}
+        aria-hidden="true"
+      />
+
+      <div className="min-w-0 flex-1 px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-xs font-bold leading-snug text-ink-primary truncate">
+              {titleText}
+            </span>
+            {remaining !== undefined && (
+              <span className="text-[11px] font-medium text-ink-muted whitespace-nowrap">
+                Sisa {formatCompactIDR(remaining)}
+              </span>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-0.5">
+            <span
+              className={cn(
+                "font-mono text-xs font-bold tabular-nums",
+                status === "critical" ? "text-sem-expense" : "text-ink-primary"
+              )}
+            >
+              {percentage.toFixed(0)}%
+            </span>
+            <ChevronRight
+              size={14}
+              strokeWidth={2.5}
+              className="text-ink-muted"
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+
+        <BrutalProgressBar
+          percentage={percentage}
+          status={status}
+          className="mt-2 h-2"
         />
-        <span className="text-xs font-bold leading-snug">
-          Anggaran {budgetLabel} {status === "critical" ? "Kritis" : "Hampir Habis"}
-        </span>
       </div>
-      <span className="font-mono text-xs font-bold tabular-nums shrink-0">
-        {percentage.toFixed(0)}%
-      </span>
     </button>
   );
 }

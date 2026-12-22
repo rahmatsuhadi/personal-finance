@@ -1,4 +1,5 @@
 export * from "./AppHeader";
+export * from "./BrandLogo";
 export * from "./BrutalBadge";
 export * from "./BrutalButton";
 export * from "./BrutalInput";

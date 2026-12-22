@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
-import { cn, formatIDR } from "@/lib/utils";
+import { useState } from "react";
 import { BarChart3, ChevronDown, ChevronUp } from "lucide-react";
 import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
+import { cn, formatIDR } from "@/lib/utils";
 import { EmptyState } from "@/components/atoms";
 import type { Transaction } from "@/db/db";
 import { parseLocalDate } from "@/lib/dateCycle";
@@ -20,6 +20,12 @@ export interface PieSlice {
   transactions: Transaction[];
 }
 
+interface PositionedSlice {
+  slice: PieSlice;
+  startAngle: number;
+  endAngle: number;
+}
+
 interface SvgPieChartProps {
   slices: PieSlice[];
   activeIndex: number | null;
@@ -31,17 +37,22 @@ function SvgPieChart({
   slices,
   activeIndex,
   onSliceClick,
-  size = 220,
+  size = 128,
 }: SvgPieChartProps) {
   const cx = size / 2;
   const cy = size / 2;
-  const R = size / 2 - 16; // outer radius
-  const r = R * 0.52; // inner radius (donut hole)
-  const activeR = R + 10; // expanded outer radius for active slice
+  const outerBaseR = size / 2 - 8;
+  const innerR = outerBaseR * 0.54;
+  const activeR = outerBaseR + 4;
 
   if (slices.length === 0) return null;
 
-  let cumulativeAngle = -Math.PI / 2; // start from top
+  const positioned = slices.reduce<PositionedSlice[]>((acc, slice) => {
+    const startAngle = acc.length > 0 ? acc[acc.length - 1].endAngle : -Math.PI / 2;
+    const sweep = (slice.percentage / 100) * 2 * Math.PI;
+    acc.push({ slice, startAngle, endAngle: startAngle + sweep });
+    return acc;
+  }, []);
 
   function polarToXY(angle: number, radius: number) {
     return {
@@ -50,14 +61,14 @@ function SvgPieChart({
     };
   }
 
-  function describeFullDonut(outerR: number, innerR: number): string {
+  function describeFullDonut(outerR: number, holeR: number): string {
     return [
       `M ${cx} ${cy - outerR}`,
       `A ${outerR} ${outerR} 0 1 1 ${cx} ${cy + outerR}`,
       `A ${outerR} ${outerR} 0 1 1 ${cx} ${cy - outerR}`,
-      `M ${cx} ${cy - innerR}`,
-      `A ${innerR} ${innerR} 0 1 0 ${cx} ${cy + innerR}`,
-      `A ${innerR} ${innerR} 0 1 0 ${cx} ${cy - innerR}`,
+      `M ${cx} ${cy - holeR}`,
+      `A ${holeR} ${holeR} 0 1 0 ${cx} ${cy + holeR}`,
+      `A ${holeR} ${holeR} 0 1 0 ${cx} ${cy - holeR}`,
       "Z",
     ].join(" ");
   }
@@ -66,90 +77,88 @@ function SvgPieChart({
     startAngle: number,
     endAngle: number,
     outerR: number,
-    innerR: number
+    holeR: number
   ): string {
     const start = polarToXY(startAngle, outerR);
     const end = polarToXY(endAngle, outerR);
-    const startInner = polarToXY(startAngle, innerR);
-    const endInner = polarToXY(endAngle, innerR);
+    const startInner = polarToXY(startAngle, holeR);
+    const endInner = polarToXY(endAngle, holeR);
     const largeArcFlag = endAngle - startAngle > Math.PI ? 1 : 0;
 
     return [
       `M ${start.x} ${start.y}`,
       `A ${outerR} ${outerR} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`,
       `L ${endInner.x} ${endInner.y}`,
-      `A ${innerR} ${innerR} 0 ${largeArcFlag} 0 ${startInner.x} ${startInner.y}`,
+      `A ${holeR} ${holeR} 0 ${largeArcFlag} 0 ${startInner.x} ${startInner.y}`,
       "Z",
     ].join(" ");
   }
 
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {slices.map((slice, i) => {
-        const angle = (slice.percentage / 100) * 2 * Math.PI;
-        const startAngle = cumulativeAngle;
-        const endAngle = cumulativeAngle + angle;
-        cumulativeAngle = endAngle;
+  const activeSlice = activeIndex !== null ? slices[activeIndex] : undefined;
 
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      className="shrink-0"
+      role="img"
+      aria-label="Grafik donat pengeluaran per kategori"
+    >
+      {positioned.map(({ slice, startAngle, endAngle }, i) => {
         const isActive = activeIndex === i;
-        const outerR = isActive ? activeR : R;
+        const outerR = isActive ? activeR : outerBaseR;
         const isFullCircle = slices.length === 1 || slice.percentage >= 99.99;
 
         const d = isFullCircle
-          ? describeFullDonut(outerR, r)
-          : describeArc(startAngle, endAngle, outerR, r);
+          ? describeFullDonut(outerR, innerR)
+          : describeArc(startAngle, endAngle, outerR, innerR);
 
         return (
           <path
-            key={slice.categoryId || i}
+            key={slice.categoryId || slice.label}
             d={d}
             fill={slice.color}
             fillRule={isFullCircle ? "evenodd" : undefined}
-            stroke="#111111"
-            strokeWidth={isActive ? 2.5 : 1.5}
+            stroke="#20211E"
+            strokeWidth={isActive ? 2 : 1.5}
             style={{ cursor: "pointer", transition: "d 120ms ease" }}
             onClick={() => onSliceClick(i)}
           />
         );
       })}
 
-      {/* Center hole label */}
       <circle
         cx={cx}
         cy={cy}
-        r={r - 4}
-        fill="#F7F4ED"
-        stroke="#111111"
+        r={innerR - 1}
+        fill="#F8F7F1"
+        stroke="#20211E"
         strokeWidth={1.5}
       />
       <text
         x={cx}
-        y={cy - 8}
+        y={cy - 6}
         textAnchor="middle"
         dominantBaseline="middle"
-        fill="#111111"
+        fill="#20211E"
         fontSize="11"
         fontWeight="700"
-        fontFamily="Plus Jakarta Sans, sans-serif"
-        style={{ textTransform: "uppercase", letterSpacing: "0.04em" }}
+        fontFamily="IBM Plex Mono, monospace"
       >
-        {activeIndex !== null && slices[activeIndex]
-          ? slices[activeIndex].label.split(" ")[0]
-          : "TOTAL"}
+        {activeSlice ? `${activeSlice.percentage.toFixed(0)}%` : `${slices.length} kat`}
       </text>
       <text
         x={cx}
         y={cy + 10}
         textAnchor="middle"
         dominantBaseline="middle"
-        fill="#111111"
+        fill="#525048"
         fontSize="11"
-        fontWeight="700"
-        fontFamily="JetBrains Mono, monospace"
+        fontWeight="500"
+        fontFamily="IBM Plex Mono, monospace"
       >
-        {activeIndex !== null && slices[activeIndex]
-          ? `${slices[activeIndex].percentage.toFixed(1)}%`
-          : `${slices.length} kat`}
+        {activeSlice ? activeSlice.label.slice(0, 7) : "100%"}
       </text>
     </svg>
   );
@@ -161,162 +170,194 @@ export interface CategoryChartSectionProps {
   onTransactionClick?: (tx: Transaction) => void;
 }
 
+function getSliceKey(slice: PieSlice): string {
+  return slice.categoryId || slice.label;
+}
+
 export function CategoryChartSection({
   slices,
   expenseTotal,
   onTransactionClick,
 }: CategoryChartSectionProps) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-  // Reset active slice when slices change
-  useEffect(() => {
-    setActiveIndex(null);
-  }, [slices]);
+  const foundIndex =
+    selectedKey !== null ? slices.findIndex((s) => getSliceKey(s) === selectedKey) : -1;
+  const activeIndex = foundIndex >= 0 ? foundIndex : null;
+  const activeSlice = activeIndex !== null ? slices[activeIndex] : undefined;
+  const focusSlice = activeSlice ?? slices[0];
 
-  function handleSliceClick(i: number) {
-    setActiveIndex(activeIndex === i ? null : i);
+  function handleSliceClick(index: number) {
+    const target = slices[index];
+    if (!target) return;
+    const key = getSliceKey(target);
+    setSelectedKey((prev) => (prev === key ? null : key));
   }
 
-  const activeSlice = activeIndex !== null ? slices[activeIndex] : undefined;
-  const chartLabel = activeSlice
-    ? `${activeSlice.label}: ${formatIDR(activeSlice.value)} (${activeSlice.percentage.toFixed(1)}%)`
-    : `Total Pengeluaran: ${formatIDR(expenseTotal)}`;
-
   return (
-    <>
-      <div className="flex flex-col items-center px-4 pt-1 pb-4">
-        <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted mb-3 self-start">
-          Pengeluaran per Kategori
-        </p>
+    <div className="px-4 pt-1 pb-4 flex flex-col gap-4">
+      {slices.length === 0 ? (
+        <EmptyState
+          icon={BarChart3}
+          title="Belum ada data pengeluaran"
+          description="Tambahkan transaksi pengeluaran untuk melihat grafik rincian kategori."
+        />
+      ) : (
+        <>
+          {/* ── Donut + Total Readout Card ───────────────────────────────── */}
+          <div className="flex items-center gap-3.5 rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3.5 shadow-brutal-md">
+            <SvgPieChart
+              slices={slices}
+              activeIndex={activeIndex}
+              onSliceClick={handleSliceClick}
+              size={126}
+            />
 
-        {slices.length === 0 ? (
-          <EmptyState
-            icon={BarChart3}
-            title="Belum ada data pengeluaran"
-            description="Tambahkan transaksi pengeluaran untuk melihat grafik rincian kategori."
-            bgColor="bg-ai-violet-surface"
-            className="w-full"
-          />
-        ) : (
-          <>
-            <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card p-3 shadow-brutal-md mb-3">
-              <SvgPieChart
-                slices={slices}
-                activeIndex={activeIndex}
-                onSliceClick={handleSliceClick}
-                size={220}
-              />
+            <div className="flex-1 min-w-0">
+              <p className="text-[11px] font-medium text-ink-muted">
+                Pengeluaran total
+              </p>
+              <p className="mt-0.5 font-mono text-[18px] font-bold text-ink-primary tabular-nums leading-tight truncate">
+                {formatIDR(expenseTotal)}
+              </p>
+
+              {focusSlice && (
+                <div className="mt-2.5 border-t border-divider pt-2">
+                  <p className="text-[11px] font-medium text-ink-muted">
+                    {activeSlice ? "Terpilih" : "Terbesar"}
+                  </p>
+                  <div className="mt-1 flex items-center justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-[2px] border border-ink-primary"
+                        style={{ backgroundColor: focusSlice.color }}
+                      />
+                      <span className="text-xs font-bold text-ink-primary truncate">
+                        {focusSlice.label}
+                      </span>
+                    </div>
+                    <span className="font-mono text-xs font-bold text-sem-expense tabular-nums shrink-0">
+                      {focusSlice.percentage.toFixed(0)}%
+                    </span>
+                  </div>
+                  <p className="mt-0.5 font-mono text-[11px] font-medium text-ink-muted tabular-nums truncate">
+                    {formatIDR(focusSlice.value)} ({focusSlice.count} tx)
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ── Expandable Category Legend Ledger ────────────────────────── */}
+          <div>
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-bold text-ink-primary">
+                Rincian kategori
+              </h2>
+              <span className="text-[11px] font-medium text-ink-muted">
+                Ketuk untuk detail
+              </span>
             </div>
 
-            <div className="rounded-[8px] border-[1.5px] border-ink-primary bg-sem-warning-surface px-3.5 py-2 shadow-brutal-sm w-full text-center font-mono text-xs font-bold text-ink-primary tabular-nums">
-              {chartLabel}
-            </div>
-          </>
-        )}
-      </div>
+            <div className="overflow-hidden rounded-[8px] border border-ink-primary bg-surface-card divide-y divide-divider">
+              {slices.map((s, i) => {
+                const isOpen = activeIndex === i;
+                return (
+                  <div key={getSliceKey(s)} className="flex flex-col">
+                    <button
+                      type="button"
+                      onClick={() => handleSliceClick(i)}
+                      aria-expanded={isOpen}
+                      className={cn(
+                        "flex w-full items-stretch text-left tactile-flat cursor-pointer",
+                        isOpen
+                          ? "bg-surface-sand text-ink-primary hover:bg-surface-sand"
+                          : "bg-surface-card text-ink-primary"
+                      )}
+                    >
+                      <div
+                        className="w-1 shrink-0 rounded-none"
+                        style={{ backgroundColor: s.color }}
+                      />
 
-      {/* ── Category Legend List + Drill-down ───────────────────────────────── */}
-      {slices.length > 0 && (
-        <div className="px-4 pt-1">
-          <p className="text-xs font-bold uppercase tracking-[0.04em] text-ink-muted mb-3">
-            Rincian Kategori (Ketuk untuk detail transaksi)
-          </p>
-          <div className="flex flex-col overflow-hidden rounded-[8px] border-[1.5px] border-ink-primary bg-surface-card shadow-brutal-md divide-y divide-divider">
-            {slices.map((s, i) => {
-              const isOpen = activeIndex === i;
-              return (
-                <div key={s.categoryId || s.label} className="flex flex-col">
-                  <button
-                    type="button"
-                    onClick={() => handleSliceClick(i)}
-                    className={cn(
-                      "flex items-center gap-3 px-4 py-3 text-left tactile-flat cursor-pointer",
-                      isOpen
-                        ? "bg-[#EFFAC4] text-[#111111]"
-                        : "bg-transparent text-ink-primary"
-                    )}
-                  >
-                    <div
-                      className="h-3.5 w-3.5 shrink-0 rounded-[4px] border-[1.5px] border-ink-primary"
-                      style={{ backgroundColor: s.color }}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-bold truncate">
-                          {s.label}
-                        </span>
-                        {s.deltaPercent !== null && (
-                          <span
-                            className={cn(
-                              "rounded-full border border-ink-primary px-1.5 py-0.5 text-[11px] font-bold tabular-nums",
-                              s.deltaPercent > 0
-                                ? "bg-sem-expense-surface text-sem-expense"
-                                : "bg-sem-income-surface text-sem-income"
+                      <div className="flex flex-1 min-w-0 items-center gap-3 px-3 py-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-sm font-bold text-ink-primary truncate">
+                              {s.label}
+                            </span>
+                            {s.deltaPercent !== null && (
+                              <span
+                                className={cn(
+                                  "shrink-0 rounded-[4px] border border-ink-primary bg-surface-card px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums leading-none",
+                                  s.deltaPercent > 0
+                                    ? "text-sem-expense"
+                                    : s.deltaPercent < 0
+                                      ? "text-sem-income"
+                                      : "text-ink-muted"
+                                )}
+                              >
+                                {s.deltaPercent > 0 ? `+${s.deltaPercent}%` : `${s.deltaPercent}%`}
+                              </span>
                             )}
-                          >
-                            {s.deltaPercent > 0 ? `+${s.deltaPercent}%` : `${s.deltaPercent}%`}
-                          </span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] font-medium text-ink-muted truncate">
+                            {s.count} transaksi, rata-rata {formatIDR(s.average)}
+                          </p>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <p className="font-mono text-sm font-bold text-ink-primary tabular-nums">
+                            {formatIDR(s.value)}
+                          </p>
+                          <p className="font-mono text-[11px] font-medium text-ink-muted tabular-nums">
+                            {s.percentage.toFixed(0)}%
+                          </p>
+                        </div>
+
+                        {isOpen ? (
+                          <ChevronUp size={16} strokeWidth={2.25} className="text-ink-primary shrink-0" />
+                        ) : (
+                          <ChevronDown size={16} strokeWidth={2.25} className="text-ink-muted shrink-0" />
                         )}
                       </div>
-                      <p
-                        className={cn(
-                          "text-[11px] font-medium mt-0.5",
-                          isOpen ? "text-[#111111]/75" : "text-ink-muted"
-                        )}
-                      >
-                        {s.count}x • rata-rata {formatIDR(s.average)}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="font-mono text-sm font-bold tabular-nums">
-                        {formatIDR(s.value)}
-                      </p>
-                      <p
-                        className={cn(
-                          "font-mono text-[11px] font-semibold tabular-nums",
-                          isOpen ? "text-[#111111]/75" : "text-ink-muted"
-                        )}
-                      >
-                        {s.percentage.toFixed(0)}%
-                      </p>
-                    </div>
-                    {isOpen ? (
-                      <ChevronUp size={16} className="text-[#111111] shrink-0" />
-                    ) : (
-                      <ChevronDown size={16} className="text-ink-muted shrink-0" />
-                    )}
-                  </button>
+                    </button>
 
-                  {isOpen && s.transactions.length > 0 && (
-                    <div className="border-t border-divider bg-surface-canvas divide-y divide-divider">
-                      {s.transactions.map((tx) => (
-                        <button
-                          key={tx.id}
-                          type="button"
-                          onClick={() => onTransactionClick?.(tx)}
-                          className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left tactile-flat cursor-pointer"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold truncate text-ink-primary">
-                              {tx.description || s.label}
-                            </p>
-                            <p className="font-mono text-[11px] font-medium text-ink-muted tabular-nums">
-                              {format(parseLocalDate(tx.date), "d MMM yyyy", { locale: idLocale })}
-                            </p>
-                          </div>
-                          <span className="font-mono text-xs font-bold text-sem-expense tabular-nums shrink-0">
-                            -{formatIDR(tx.amount)}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                    {/* Child rows sit on bg-surface-card (#F8F7F1) for WCAG AA expense contrast */}
+                    {isOpen && s.transactions.length > 0 && (
+                      <div className="border-t border-divider bg-surface-card divide-y divide-divider">
+                        {s.transactions.map((tx) => (
+                          <button
+                            key={tx.id}
+                            type="button"
+                            onClick={() => onTransactionClick?.(tx)}
+                            className="flex w-full items-stretch text-left tactile-flat cursor-pointer bg-surface-card"
+                          >
+                            <div className="ml-4 my-2 w-0.5 shrink-0 rounded-none bg-divider" />
+                            <div className="flex flex-1 min-w-0 items-center justify-between gap-3 px-3 py-2.5">
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-bold text-ink-primary truncate">
+                                  {tx.description || s.label}
+                                </p>
+                                <p className="mt-0.5 font-mono text-[11px] font-medium text-ink-muted tabular-nums">
+                                  {format(parseLocalDate(tx.date), "d MMM yyyy", { locale: idLocale })}
+                                </p>
+                              </div>
+                              <span className="font-mono text-xs font-bold text-sem-expense tabular-nums shrink-0">
+                                -{formatIDR(tx.amount)}
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </>
       )}
-    </>
+    </div>
   );
 }
